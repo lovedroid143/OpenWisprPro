@@ -37,7 +37,22 @@ jobs:
         run: chmod +x gradlew
 
       - name: Assemble debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        id: assemble
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee "$RUNNER_TEMP/openwispr-gradle.log"
+
+      - name: Report Gradle errors
+        if: failure()
+        run: |
+          log="$RUNNER_TEMP/openwispr-gradle.log"
+          if [ -f "$log" ]; then
+            grep -E -i '(^e: |error:|FAILURE:|What went wrong|Execution failed|Could not |Failed |Unresolved reference|Compilation error)' "$log" \
+              | sed -e 's/%/%25/g' -e 's/\r//g' \
+              | while IFS= read -r line; do
+                  echo "::error::$line"
+                done || true
+          fi
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
