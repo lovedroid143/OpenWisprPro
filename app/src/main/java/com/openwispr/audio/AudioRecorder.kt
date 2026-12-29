@@ -22,11 +22,18 @@ class AudioRecorder(private val context: Context) {
     }
 
     fun start(): File? {
+        // A recorder is single-session. Release any stale session before creating another one.
+        cancelAndDelete()
+        var outputFile: File? = null
         try {
             cleanOrphanRecordings()
-            val f = File(context.cacheDir, "wispr_${System.currentTimeMillis()}.m4a")
+            val newOutputFile = File(context.cacheDir, "wispr_${System.currentTimeMillis()}.m4a")
+            outputFile = newOutputFile
+            outFile = newOutputFile
             @Suppress("DEPRECATION")
             val r = if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+            // Assign before configuration so every failure path releases this instance.
+            recorder = r
             r.apply {
                 setAudioSource(MediaRecorder.AudioSource.MIC)
                 setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
@@ -34,16 +41,16 @@ class AudioRecorder(private val context: Context) {
                 setAudioSamplingRate(SAMPLE_RATE_HZ)
                 setAudioEncodingBitRate(BIT_RATE)
                 setAudioChannels(1)
-                setOutputFile(f.absolutePath)
+                setOutputFile(newOutputFile.absolutePath)
                 prepare()
                 start()
             }
-            recorder = r
-            outFile = f
-            return f
+            return newOutputFile
         } catch (e: Exception) {
             e.printStackTrace()
             release()
+            outputFile?.delete()
+            outFile = null
             return null
         }
     }
@@ -53,7 +60,12 @@ class AudioRecorder(private val context: Context) {
         val f = outFile
         recorder = null
         if (r == null) {
-            return if (f != null && f.exists() && f.length() >= MIN_VALID_AUDIO_BYTES) f else null
+            val valid = f != null && f.exists() && f.length() >= MIN_VALID_AUDIO_BYTES
+            if (!valid) {
+                f?.delete()
+                outFile = null
+            }
+            return if (valid) f else null
         }
         return try {
             r.stop()

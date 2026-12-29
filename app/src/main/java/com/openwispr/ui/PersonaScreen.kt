@@ -54,6 +54,7 @@ private val ColorTextPrimary = Color(0xFFEEEEEE)
 private val ColorTextSecondary = Color(0xFF8E95A2)
 private val ColorMuted = Color(0xFF5A606E)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PersonaScreen(
     settings: SettingsRepository,
@@ -668,7 +669,12 @@ fun PersonaScreen(
             var appPkg by remember { mutableStateOf("org.telegram.messenger") }
             var appNameInput by remember { mutableStateOf("Telegram") }
             var ruleMode by remember { mutableStateOf(FormalityMode.FRIENDLY) }
-            var ruleProfileId by remember { mutableStateOf<String?>(profiles.firstOrNull()?.id) }
+            var ruleProfileId by remember {
+                mutableStateOf<String?>(settings.activeProfileId ?: profiles.firstOrNull()?.id)
+            }
+            var profileMenuExpanded by remember { mutableStateOf(false) }
+            val selectedRuleProfile = profiles.firstOrNull { it.id == ruleProfileId }
+                ?: profiles.firstOrNull()
 
             val presets = listOf(
                 "Telegram" to "org.telegram.messenger",
@@ -784,18 +790,80 @@ fun PersonaScreen(
                                 }
                             }
                         }
+
+                        if (ruleMode == FormalityMode.CUSTOM) {
+                            Text(
+                                text = "Custom profile:",
+                                fontSize = 11.sp,
+                                color = ColorMuted,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            ExposedDropdownMenuBox(
+                                expanded = profileMenuExpanded,
+                                onExpandedChange = { profileMenuExpanded = it }
+                            ) {
+                                OutlinedTextField(
+                                    value = selectedRuleProfile?.name ?: "Create a profile first",
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    enabled = profiles.isNotEmpty(),
+                                    trailingIcon = {
+                                        ExposedDropdownMenuDefaults.TrailingIcon(profileMenuExpanded)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .menuAnchor(),
+                                    singleLine = true,
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = ColorSurfaceInput,
+                                        unfocusedContainerColor = ColorSurfaceInput,
+                                        disabledContainerColor = ColorSurfaceInput,
+                                        focusedBorderColor = ColorRedAccent,
+                                        unfocusedBorderColor = ColorBorderSubtle
+                                    )
+                                )
+                                ExposedDropdownMenu(
+                                    expanded = profileMenuExpanded,
+                                    onDismissRequest = { profileMenuExpanded = false },
+                                    modifier = Modifier.background(ColorCardElevated)
+                                ) {
+                                    profiles.forEach { profile ->
+                                        DropdownMenuItem(
+                                            text = { Text(profile.name, color = Color.White) },
+                                            onClick = {
+                                                ruleProfileId = profile.id
+                                                profileMenuExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                            if (profiles.isEmpty()) {
+                                Text(
+                                    text = "Add a custom profile before saving this rule.",
+                                    fontSize = 10.sp,
+                                    color = ColorRedAccent
+                                )
+                            }
+                        }
                     }
                 },
                 confirmButton = {
                     TextButton(
+                        enabled = appPkg.isNotBlank() && appNameInput.isNotBlank() &&
+                            (ruleMode != FormalityMode.CUSTOM || selectedRuleProfile != null),
                         onClick = {
-                            if (appPkg.isNotBlank() && appNameInput.isNotBlank()) {
+                            if (appPkg.isNotBlank() && appNameInput.isNotBlank() &&
+                                (ruleMode != FormalityMode.CUSTOM || selectedRuleProfile != null)
+                            ) {
                                 settings.saveAppPromptRule(
                                     AppPromptRule(
                                         packageName = appPkg,
                                         appName = appNameInput,
                                         formalityMode = ruleMode,
-                                        customProfileId = if (ruleMode == FormalityMode.CUSTOM) ruleProfileId else null
+                                        customProfileId = if (ruleMode == FormalityMode.CUSTOM) {
+                                            selectedRuleProfile?.id
+                                        } else null
                                     )
                                 )
                                 appRules = settings.getAppPromptRules()

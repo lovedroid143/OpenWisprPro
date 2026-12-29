@@ -168,6 +168,10 @@ class BubbleManager(
         hideSnoozeTarget(immediate = true)
         handler.removeCallbacksAndMessages(null)
         scope.cancel()
+        recorder.cancelAndDelete()
+        waveform?.setIdle()
+        state = State.Idle
+        service.stopListeningNotification()
         snapAnimator?.cancel()
         snapAnimator = null
         if (isAttached) try { wm.removeView(bubbleView) } catch (_: Exception) {}
@@ -631,8 +635,22 @@ class BubbleManager(
     }
 
     private fun cancelRecording() {
-        timeoutRunnable?.let { handler.removeCallbacks(it) }
-        amplitudeRunnable?.let { handler.removeCallbacks(it) }
+        // This handler is private to BubbleManager; clear delayed completion/UI callbacks too.
+        handler.removeCallbacksAndMessages(null)
+        recorder.cancelAndDelete()
+        waveform?.setIdle()
+        state = State.Idle
+        service.stopListeningNotification()
+        hide()
+    }
+
+    /** Cancel an active session without leaving the service unable to record again. */
+    fun cancelActive() {
+        if (state == State.Idle) return
+        scope.cancel()
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        // Prevent an old processing completion from hiding or stopping a newer session.
+        handler.removeCallbacksAndMessages(null)
         recorder.cancelAndDelete()
         waveform?.setIdle()
         state = State.Idle
@@ -675,10 +693,9 @@ class BubbleManager(
             return
         }
         val durationMs = (System.currentTimeMillis() - recordingStartTimeMs).coerceAtLeast(500L)
-        val detectedPkg = service.getForegroundAppPackage()
-        val targetPkg = if (!HistoryRepository.isIgnoredPackage(detectedPkg)) {
-            detectedPkg!!
-        } else if (!HistoryRepository.isIgnoredPackage(initialAppPackage)) {
+        // Keep the session tied to the app where recording started. A delayed result
+        // must never be injected into a different app that happens to gain focus.
+        val targetPkg = if (!HistoryRepository.isIgnoredPackage(initialAppPackage)) {
             initialAppPackage
         } else {
             "unknown"
@@ -731,11 +748,25 @@ class BubbleManager(
                     when (val rf = groq.refine(baseUrl, apiKey, llama, raw, effectivePrompt, temperature, if (isTranslating) targetLang else null)) {
                         is GroqResult.Error -> {
                             val safeRaw = settings.applyFormalityStyling(Constants.sanitizeOutput(raw), effectiveMode)
-                            handleResultInjection(safeRaw, targetPkg, durationMs, isTranslating, isErrorFallback = true)
+                            handleResultInjection(
+                                safeRaw,
+                                targetPkg,
+                                durationMs,
+                                isTranslating,
+                                expectedPackage = targetPkg,
+                                isErrorFallback = true
+                            )
                         }
                         is GroqResult.Success -> {
                             val clean = settings.applyFormalityStyling(rf.data, effectiveMode)
-                            handleResultInjection(clean, targetPkg, durationMs, isTranslating, isErrorFallback = false)
+                            handleResultInjection(
+                                clean,
+                                targetPkg,
+                                durationMs,
+                                isTranslating,
+                                expectedPackage = targetPkg,
+                                isErrorFallback = false
+                            )
                         }
                     }
                 }
@@ -749,17 +780,21 @@ class BubbleManager(
         targetPkg: String,
         durationMs: Long,
         isTranslating: Boolean,
+        expectedPackage: String,
         isErrorFallback: Boolean
     ) = withContext(Dispatchers.Main) {
-        val injection = TextInjector.inject(service, text)
-        val finalPkg = injection.targetPackage?.takeIf { !HistoryRepository.isIgnoredPackage(it) } ?: targetPkg
+        val injection = TextInjector.inject(service, text, expectedPackage)
+        val finalPkg = injection.targetPackage?.takeIf { !HistoryRepository.isIgnoredPackage(it) }
+            ?: expectedPackage.takeIf { !HistoryRepository.isIgnoredPackage(it) }
+            ?: targetPkg
         historyRepo.insertTranscript(text, finalPkg, durationMs)
-        val injected = injection.success
-        statusText?.text = if (isTranslating) {
-            if (isErrorFallback) (if (injected) "Raw Pasted ✓" else "Raw Copied")
-            else (if (injected) "Translated ✓" else "Translated (Copied)")
-        } else {
-            if (injected) "Pasted ✓" else "Copied"
+        val injected = injection.injected
+        val copied = injection.copied
+        statusText?.text = when {
+            !injected && !copied -> if (isTranslating) "Translation not injected" else "Not injected"
+            isTranslating && isErrorFallback -> if (injected) "Raw Pasted ✓" else "Raw Copied"
+            isTranslating -> if (injected) "Translated ✓" else "Translated (Copied)"
+            else -> if (injected) "Pasted ✓" else "Copied"
         }
         tickIcon?.apply { visibility = View.VISIBLE; alpha = 1f }
         tickLoader?.visibility = View.GONE

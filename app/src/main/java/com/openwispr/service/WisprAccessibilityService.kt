@@ -42,6 +42,7 @@ class WisprAccessibilityService : AccessibilityService() {
         if (!HistoryRepository.isIgnoredPackage(pkg)) {
             lastForegroundPackage = pkg
         }
+        if (!::bubble.isInitialized) return
         if (bubble.isRecording()) return // locked while recording: never hide or interrupt
 
         if (settings.isSnoozed()) {
@@ -113,11 +114,13 @@ class WisprAccessibilityService : AccessibilityService() {
         return null
     }
 
-    override fun onInterrupt() {}
+    override fun onInterrupt() {
+        if (::bubble.isInitialized) bubble.cancelActive()
+    }
 
     override fun onDestroy() {
         shakeDetector.stop()
-        bubble.destroy()
+        if (::bubble.isInitialized) bubble.destroy()
         super.onDestroy()
     }
 
@@ -159,12 +162,14 @@ class WisprAccessibilityService : AccessibilityService() {
             .setSilent(true)
             .build()
         try {
-            if (Build.VERSION.SDK_INT >= 29) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 startForeground(1, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             } else {
                 startForeground(1, notif)
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) {
+            android.util.Log.w("OpenWispr:Service", "Unable to start recording foreground service", e)
+        }
     }
 
     fun stopListeningNotification() {

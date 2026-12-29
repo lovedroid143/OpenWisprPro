@@ -14,7 +14,9 @@ import com.openwispr.data.HistoryRepository
 object TextInjector {
     data class InjectionResult(
         val success: Boolean,
-        val targetPackage: String? = null
+        val targetPackage: String? = null,
+        val injected: Boolean = false,
+        val copied: Boolean = false
     )
     fun isPasswordField(node: AccessibilityNodeInfo?): Boolean {
         if (node == null) return false
@@ -43,10 +45,19 @@ object TextInjector {
         } catch (_: Exception) { false }
     }
 
-    fun findTargetNode(service: AccessibilityService): AccessibilityNodeInfo? {
+    fun findTargetNode(service: AccessibilityService): AccessibilityNodeInfo? =
+        findTargetNode(service, expectedPackage = null)
+
+    fun findTargetNode(
+        service: AccessibilityService,
+        expectedPackage: String?
+    ): AccessibilityNodeInfo? {
+        fun matchesPackage(node: AccessibilityNodeInfo): Boolean =
+            expectedPackage == null || node.packageName?.toString() == expectedPackage
+
         try {
             val f = service.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-            if (f != null && isInputNode(f)) return f
+            if (f != null && isInputNode(f) && matchesPackage(f)) return f
         } catch (_: Exception) {}
 
         val windowRoots = mutableListOf<AccessibilityNodeInfo>()
@@ -69,47 +80,63 @@ object TextInjector {
         for (root in windowRoots) {
             try {
                 val f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-                if (f != null && isInputNode(f)) return f
+                if (f != null && isInputNode(f) && matchesPackage(f)) return f
             } catch (_: Exception) {}
-            val found = findFocusedInput(root)
+            val found = findFocusedInput(root, expectedPackage)
             if (found != null) return found
         }
 
+        // A visible-input fallback is useful for custom fields, but it must never cross
+        // the package boundary of the app where the recording started.
         for (root in windowRoots) {
-            val anyInput = findAnyInput(root)
+            val anyInput = findAnyInput(root, expectedPackage)
             if (anyInput != null) return anyInput
         }
 
         return null
     }
 
-    private fun findFocusedInput(root: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+    private fun findFocusedInput(
+        root: AccessibilityNodeInfo?,
+        expectedPackage: String?
+    ): AccessibilityNodeInfo? {
         if (root == null) return null
-        if (root.isFocused && isInputNode(root)) return root
+        val matchesPackage = expectedPackage == null || root.packageName?.toString() == expectedPackage
+        if (root.isFocused && isInputNode(root) && matchesPackage) return root
         for (i in 0 until root.childCount) {
             val c = root.getChild(i) ?: continue
-            val res = findFocusedInput(c)
+            val res = findFocusedInput(c, expectedPackage)
             if (res != null) return res
         }
         return null
     }
 
-    private fun findAnyInput(root: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+    private fun findAnyInput(
+        root: AccessibilityNodeInfo?,
+        expectedPackage: String?
+    ): AccessibilityNodeInfo? {
         if (root == null) return null
-        if (root.isVisibleToUser && isInputNode(root) && !isPasswordField(root)) return root
+        val matchesPackage = expectedPackage == null || root.packageName?.toString() == expectedPackage
+        if (root.isVisibleToUser && isInputNode(root) && !isPasswordField(root) && matchesPackage) {
+            return root
+        }
         for (i in 0 until root.childCount) {
             val c = root.getChild(i) ?: continue
-            val res = findAnyInput(c)
+            val res = findAnyInput(c, expectedPackage)
             if (res != null) return res
         }
         return null
     }
 
-    fun inject(service: AccessibilityService, text: String): InjectionResult {
-        val target = findTargetNode(service)
+    fun inject(
+        service: AccessibilityService,
+        text: String,
+        expectedPackage: String? = null
+    ): InjectionResult {
+        val target = findTargetNode(service, expectedPackage)
         val targetPkg = target?.packageName?.toString()?.takeIf { !HistoryRepository.isIgnoredPackage(it) }
 
-        // Security check: Refuse injection and suppress clipboard fallback on secure credential fields
+        // Security check: Refuse injection and suppress clipboard fallback on secure credential fields.
         if (isPasswordField(target)) {
             Toast.makeText(service, "Voice dictation disabled on password fields", Toast.LENGTH_SHORT).show()
             return InjectionResult(success = false, targetPackage = targetPkg)
@@ -123,10 +150,20 @@ object TextInjector {
         }
 
         if (target != null && tryDirect(service, target, safe)) {
-            return InjectionResult(success = true, targetPackage = targetPkg)
+            return InjectionResult(
+                success = true,
+                targetPackage = targetPkg,
+                injected = true
+            )
         }
+        // Copying is a fallback, not proof that text was pasted. Do not attempt a
+        // second, untracked paste after the clipboard write.
         val copied = copyToClipboard(service, safe)
-        return InjectionResult(success = copied, targetPackage = targetPkg)
+        return InjectionResult(
+            success = copied,
+            targetPackage = targetPkg,
+            copied = copied
+        )
     }
 
     private fun tryDirect(service: AccessibilityService, node: AccessibilityNodeInfo, text: String): Boolean {
@@ -152,7 +189,7 @@ object TextInjector {
 
             // Attempt 1: Direct ACTION_SET_TEXT (standard Android EditText)
             val args = Bundle().apply {
-                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, toSet.trimStart())
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, toSet)
             }
             val setTextOk = try {
                 node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
@@ -259,16 +296,8 @@ object TextInjector {
             }
             cm.setPrimaryClip(clip)
             Toast.makeText(context, "Copied to clipboard - paste in text field", Toast.LENGTH_LONG).show()
-            tryPasteFromClipboard(context)
             true
         } catch (_: Exception) { false }
     }
 
-    private fun tryPasteFromClipboard(context: Context) {
-        if (context !is AccessibilityService) return
-        try {
-            val target = findTargetNode(context)
-            target?.performAction(AccessibilityNodeInfo.ACTION_PASTE)
-        } catch (_: Exception) {}
-    }
 }

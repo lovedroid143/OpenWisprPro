@@ -19,39 +19,70 @@ class SettingsRepository(context: Context) {
     private val sp: SharedPreferences =
         context.getSharedPreferences("openwispr_prefs", Context.MODE_PRIVATE)
 
+    /** Last credential-storage failure, surfaced by Settings instead of silently using plaintext. */
+    var apiKeyStorageError: String?
+        get() = sp.getString("api_key_storage_error", null)
+        private set(value) {
+            if (value == null) {
+                sp.edit().remove("api_key_storage_error").apply()
+            } else {
+                sp.edit().putString("api_key_storage_error", value).apply()
+            }
+        }
+
     var apiKey: String
         get() {
             val enc = sp.getString("api_key_enc", null)
             if (enc != null) {
                 val decrypted = decrypt(enc)
-                if (decrypted != null) return decrypted
-                // Purge corrupt or un-decryptable ciphertext from invalidated keystore
+                if (decrypted != null) {
+                    if (apiKeyStorageError != null) apiKeyStorageError = null
+                    return decrypted
+                }
+                // Purge corrupt or un-decryptable ciphertext from invalidated keystore.
                 logW("OpenWispr:Settings", "Purging corrupt or invalidated encrypted key")
                 sp.edit().remove("api_key_enc").apply()
+                apiKeyStorageError = "Stored key could not be decrypted. Enter it again."
             }
-            // Auto-migrate legacy plaintext key if present
+            // Migrate legacy plaintext only when encryption succeeds; never keep an insecure fallback.
             val legacy = sp.getString("api_key", null)
             if (!legacy.isNullOrBlank()) {
                 val encrypted = encrypt(legacy)
                 if (encrypted != null) {
-                    sp.edit().putString("api_key_enc", encrypted).remove("api_key").apply()
+                    sp.edit()
+                        .putString("api_key_enc", encrypted)
+                        .remove("api_key")
+                        .remove("api_key_storage_error")
+                        .apply()
+                    return legacy
                 }
-                return legacy
+                sp.edit().remove("api_key").apply()
+                apiKeyStorageError = "KeyStore is unavailable. Enter the key again to save it securely."
             }
             return ""
         }
         set(v) {
             val trimmed = v.trim()
             if (trimmed.isEmpty()) {
-                sp.edit().remove("api_key_enc").remove("api_key").apply()
+                sp.edit()
+                    .remove("api_key_enc")
+                    .remove("api_key")
+                    .remove("api_key_storage_error")
+                    .apply()
                 return
             }
             val encrypted = encrypt(trimmed)
             if (encrypted != null) {
-                sp.edit().putString("api_key_enc", encrypted).remove("api_key").apply()
+                sp.edit()
+                    .putString("api_key_enc", encrypted)
+                    .remove("api_key")
+                    .remove("api_key_storage_error")
+                    .apply()
             } else {
-                // Fallback for non-AndroidKeyStore environments: save plaintext, purge enc
-                sp.edit().putString("api_key", trimmed).remove("api_key_enc").apply()
+                // Fail closed: never persist a credential in plaintext.
+                sp.edit().remove("api_key_enc").remove("api_key").apply()
+                apiKeyStorageError = "KeyStore is unavailable. The key was not saved."
+                logW("OpenWispr:Settings", "KeyStore unavailable; plaintext credential rejected")
             }
         }
 

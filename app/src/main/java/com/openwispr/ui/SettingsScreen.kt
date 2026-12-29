@@ -55,6 +55,7 @@ import com.openwispr.data.GroqRepository
 import com.openwispr.data.GroqResult
 import com.openwispr.data.SettingsRepository
 import com.openwispr.util.Constants
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -114,6 +115,7 @@ fun SettingsScreen(
     }
 
     var apiKey by remember { mutableStateOf(settings.apiKey) }
+    val apiKeyStorageError = settings.apiKeyStorageError
     var whisper by remember { mutableStateOf(settings.whisper) }
     var llama by remember { mutableStateOf(settings.llama) }
     var bubbleDp by remember { mutableIntStateOf(settings.bubbleDp) }
@@ -179,7 +181,7 @@ fun SettingsScreen(
             ),
             SearchableSetting(
                 title = "Groq Cloud API Key",
-                description = "Encrypted on-device using Android KeyStore hardware backing (gsk_...)",
+                description = "Encrypted on-device with Android KeyStore AES-GCM (gsk_...)",
                 keywords = listOf("groq", "api", "key", "token", "auth", "credentials", "cloud", "keystore"),
                 section = SettingsSection.AiCloudEngines
             ),
@@ -373,7 +375,12 @@ fun SettingsScreen(
                             sectionNumber = "02",
                             title = "GROQ CLOUD & AI ENGINES",
                             subtitle = "API key, Whisper STT & ${Constants.formatShortModelName(llama)} refiner",
-                            statusTag = if (apiKey.isNotBlank()) "ONLINE" else "KEY REQUIRED",
+                            statusTag = when {
+                                apiKeyStorageError != null -> "KEY ERROR"
+                                apiKey.isBlank() -> "KEY REQUIRED"
+                                validateOk == true -> "ONLINE"
+                                else -> "READY"
+                            },
                             onClick = { currentSection = SettingsSection.AiCloudEngines }
                         )
 
@@ -506,8 +513,12 @@ fun SettingsScreen(
                                                         if (sanitized.isNotBlank()) {
                                                             apiKey = sanitized
                                                             settings.apiKey = sanitized
-                                                            validateMsg = "✓ PASTED & STORED"
-                                                            validateOk = true
+                                                            validateMsg = if (settings.apiKeyStorageError == null) {
+                                                                "✓ STORED · TEST TO VERIFY"
+                                                            } else {
+                                                                settings.apiKeyStorageError
+                                                            }
+                                                            validateOk = null
                                                         }
                                                     }
                                                     .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -548,10 +559,11 @@ fun SettingsScreen(
                                 )
 
                                 Text(
-                                    text = "Encrypted on-device using Android KeyStore hardware backing (Auto-Saved).",
+                                    text = apiKeyStorageError
+                                        ?: "Android KeyStore AES-GCM · Auto-saved securely",
                                     fontSize = 10.sp,
                                     fontFamily = FontFamily.Monospace,
-                                    color = ColorSubtle
+                                    color = if (apiKeyStorageError != null) ColorRedAccent else ColorSubtle
                                 )
 
                                 Row(
@@ -567,8 +579,14 @@ fun SettingsScreen(
                                                 validateMsg = null
                                                 validateOk = null
                                                 settings.apiKey = apiKey.trim()
+                                                if (settings.apiKeyStorageError != null) {
+                                                    validating = false
+                                                    validateOk = false
+                                                    validateMsg = settings.apiKeyStorageError
+                                                    return@launch
+                                                }
                                                 val startMs = SystemClock.elapsedRealtime()
-                                                val res = groq.validateKey(Constants.DEFAULT_BASE_URL, apiKey.trim())
+                                                val res = groq.validateKey(settings.baseUrl, apiKey.trim())
                                                 val elapsedMs = SystemClock.elapsedRealtime() - startMs
                                                 validating = false
                                                 when (res) {
@@ -1421,7 +1439,7 @@ fun SettingsScreen(
                                     HorizontalDivider(color = ColorBorderSubtle.copy(alpha = 0.5f), thickness = 0.5.dp)
                                     TelemetryRow(label = "UI RUNTIME", value = "Jetpack Compose + RenderThread")
                                     HorizontalDivider(color = ColorBorderSubtle.copy(alpha = 0.5f), thickness = 0.5.dp)
-                                    TelemetryRow(label = "KEY STORAGE", value = "Android KeyStore Hardware AES-256")
+                                    TelemetryRow(label = "KEY STORAGE", value = "Android KeyStore AES-256-GCM")
                                     HorizontalDivider(color = ColorBorderSubtle.copy(alpha = 0.5f), thickness = 0.5.dp)
                                     TelemetryRow(label = "CLOUD ROUTE", value = "Groq Cloud API (TLS 1.3)")
                                 }
@@ -1460,7 +1478,9 @@ fun SettingsScreen(
                                     )
 
                                     var purging by remember { mutableStateOf(false) }
+                                    var showPurgeConfirm by remember { mutableStateOf(false) }
                                     var purgeConfirmed by remember { mutableStateOf(false) }
+                                    var purgeMessage by remember { mutableStateOf<String?>(null) }
                                     val historyRepo = remember { com.openwispr.data.HistoryRepository(context) }
 
                                     Row(
@@ -1474,13 +1494,8 @@ fun SettingsScreen(
                                                 .background(ColorRedAccent.copy(alpha = 0.12f))
                                                 .border(1.dp, ColorRedAccent.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
                                                 .clickable(enabled = !purging) {
-                                                    purging = true
-                                                    scope.launch {
-                                                        historyRepo.clearAllTranscripts()
-                                                        purging = false
-                                                        purgeConfirmed = true
-                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                    }
+                                                    purgeMessage = null
+                                                    showPurgeConfirm = true
                                                 }
                                                 .padding(horizontal = 14.dp, vertical = 9.dp),
                                             contentAlignment = Alignment.Center
@@ -1495,15 +1510,83 @@ fun SettingsScreen(
                                             )
                                         }
 
-                                        if (purgeConfirmed) {
+                                        if (purgeMessage != null) {
                                             Text(
-                                                text = "✓ PURGED",
+                                                text = purgeMessage.orEmpty(),
                                                 fontSize = 10.sp,
                                                 fontFamily = FontFamily.Monospace,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color.White
+                                                color = if (purgeConfirmed) Color.White else ColorRedAccent,
+                                                maxLines = 2
                                             )
                                         }
+                                    }
+
+                                    if (showPurgeConfirm) {
+                                        AlertDialog(
+                                            onDismissRequest = {
+                                                if (!purging) showPurgeConfirm = false
+                                            },
+                                            containerColor = ColorCardElevated,
+                                            title = {
+                                                Text(
+                                                    text = "Purge transcript history?",
+                                                    color = Color.White,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            },
+                                            text = {
+                                                Text(
+                                                    text = "This permanently deletes every saved dictation from this device. This cannot be undone.",
+                                                    color = ColorMuted,
+                                                    fontSize = 12.sp
+                                                )
+                                            },
+                                            confirmButton = {
+                                                TextButton(
+                                                    enabled = !purging,
+                                                    onClick = {
+                                                        showPurgeConfirm = false
+                                                        purging = true
+                                                        purgeConfirmed = false
+                                                        purgeMessage = null
+                                                        scope.launch {
+                                                            val success = try {
+                                                                historyRepo.clearAllTranscripts()
+                                                            } catch (e: CancellationException) {
+                                                                throw e
+                                                            } catch (_: Exception) {
+                                                                false
+                                                            }
+                                                            purging = false
+                                                            purgeConfirmed = success
+                                                            purgeMessage = if (success) {
+                                                                "✓ PURGED"
+                                                            } else {
+                                                                "Purge failed; history was not cleared"
+                                                            }
+                                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                        }
+                                                    }
+                                                ) {
+                                                    Text(
+                                                        text = "PURGE",
+                                                        color = ColorRedAccent,
+                                                        fontFamily = FontFamily.Monospace,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            },
+                                            dismissButton = {
+                                                TextButton(
+                                                    enabled = !purging,
+                                                    onClick = { showPurgeConfirm = false }
+                                                ) {
+                                                    Text("CANCEL", color = ColorMuted)
+                                                }
+                                            }
+                                        )
                                     }
                                 }
                             }

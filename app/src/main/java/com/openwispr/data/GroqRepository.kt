@@ -1,6 +1,7 @@
 package com.openwispr.data
 
 import com.openwispr.util.Constants
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -65,14 +66,19 @@ class GroqRepository {
                 setRequestProperty("Authorization", "Bearer $apiKey")
                 connectTimeout = 12000; readTimeout = 12000
             }
-            val code = c.responseCode
-            val body = readBody(c)
-            c.disconnect()
-            if (code in 200..299) {
-                GroqResult.Success(parseTextModels(body))
-            } else {
-                GroqResult.Error("HTTP $code: ${extractErr(body)}")
+            try {
+                val code = c.responseCode
+                val body = readBody(c)
+                if (code in 200..299) {
+                    GroqResult.Success(parseTextModels(body))
+                } else {
+                    GroqResult.Error("HTTP $code: ${extractErr(body)}")
+                }
+            } finally {
+                c.disconnect()
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { GroqResult.Error(e.message ?: "Network error") }
     }
 
@@ -111,14 +117,19 @@ class GroqRepository {
                 FileInputStream(audioFile).use { it.copyTo(out) }
                 out.writeBytes("\r\n--$boundary--\r\n")
             }
-            val code = c.responseCode
-            val body = readBody(c)
-            c.disconnect()
-            if (code in 200..299) {
-                val text = try { JSONObject(body).optString("text", "") } catch (_: Exception) { "" }
-                val sanitized = Constants.sanitizeOutput(text)
-                if (sanitized.isBlank()) GroqResult.Error("Empty transcription") else GroqResult.Success(sanitized)
-            } else GroqResult.Error("Transcribe HTTP $code: ${extractErr(body)}")
+            try {
+                val code = c.responseCode
+                val body = readBody(c)
+                if (code in 200..299) {
+                    val text = try { JSONObject(body).optString("text", "") } catch (_: Exception) { "" }
+                    val sanitized = Constants.sanitizeOutput(text)
+                    if (sanitized.isBlank()) GroqResult.Error("Empty transcription") else GroqResult.Success(sanitized)
+                } else GroqResult.Error("Transcribe HTTP $code: ${extractErr(body)}")
+            } finally {
+                c.disconnect()
+            }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { GroqResult.Error(e.message ?: "Transcribe failed") }
     }
 
@@ -176,25 +187,37 @@ class GroqRepository {
                 })
             }.toString()
             c.outputStream.use { it.write(payload.toByteArray()) }
-            val code = c.responseCode
-            val body = readBody(c)
-            c.disconnect()
-            if (code in 200..299) {
-                val cleanRaw = try {
-                    JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim()
-                } catch (_: Exception) { "" }
-                val clean = Constants.sanitizeOutput(cleanRaw)
-                // fallback to sanitized raw if LLM returned empty/prefix-only
-                GroqResult.Success(if (clean.isBlank()) Constants.sanitizeOutput(rawText) else clean)
-            } else {
-                val err = extractErr(body)
-                if (code == 404 && llamaModel != Constants.DEFAULT_LLAMA &&
-                    (err.contains("does not exist") || err.contains("access"))
-                ) {
-                    return@withContext refine(baseUrl, apiKey, Constants.DEFAULT_LLAMA, rawText, systemPrompt, temperature, targetLanguage)
+            var retryWithDefaultModel = false
+            var result: GroqResult<String> = GroqResult.Error("Refine failed")
+            try {
+                val code = c.responseCode
+                val body = readBody(c)
+                if (code in 200..299) {
+                    val cleanRaw = try {
+                        JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim()
+                    } catch (_: Exception) { "" }
+                    val clean = Constants.sanitizeOutput(cleanRaw)
+                    // fallback to sanitized raw if LLM returned empty/prefix-only
+                    result = GroqResult.Success(if (clean.isBlank()) Constants.sanitizeOutput(rawText) else clean)
+                } else {
+                    val err = extractErr(body)
+                    if (code == 404 && llamaModel != Constants.DEFAULT_LLAMA &&
+                        (err.contains("does not exist") || err.contains("access"))
+                    ) {
+                        retryWithDefaultModel = true
+                    } else {
+                        result = GroqResult.Error("Refine HTTP $code: $err")
+                    }
                 }
-                GroqResult.Error("Refine HTTP $code: $err")
+            } finally {
+                c.disconnect()
             }
+            if (retryWithDefaultModel) {
+                return@withContext refine(baseUrl, apiKey, Constants.DEFAULT_LLAMA, rawText, systemPrompt, temperature, targetLanguage)
+            }
+            return@withContext result
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) { GroqResult.Error(e.message ?: "Refine failed") }
     }
 
