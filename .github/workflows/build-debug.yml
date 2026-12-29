@@ -37,22 +37,23 @@ jobs:
         run: chmod +x gradlew
 
       - name: Assemble debug APK
-        id: assemble
-        run: |
-          set -o pipefail
-          ./gradlew assembleDebug --no-daemon --stacktrace --console=plain 2>&1 | tee "$RUNNER_TEMP/openwispr-gradle.log"
+        run: ./gradlew assembleDebug --no-daemon --stacktrace --console=plain
 
-      - name: Report Gradle errors
-        if: failure()
+      - name: Verify debug APK
         run: |
-          log="$RUNNER_TEMP/openwispr-gradle.log"
-          if [ -f "$log" ]; then
-            grep -E -i '(^e: |error:|FAILURE:|What went wrong|Execution failed|Could not |Failed |Unresolved reference|Compilation error)' "$log" \
-              | sed -e 's/%/%25/g' -e 's/\r//g' \
-              | while IFS= read -r line; do
-                  echo "::error::$line"
-                done || true
-          fi
+          set -euo pipefail
+          apk="$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
+          test -n "$apk"
+          unzip -t "$apk"
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          test -x "$aapt"
+          badging="$("$aapt" dump badging "$apk")"
+          printf '%s\n' "$badging" | sed -n '1,5p'
+          sha256sum "$apk"
+          package_line="$(printf '%s\n' "$badging" | sed -n '1p')"
+          package_line="${package_line//%/\%25}"
+          package_line="${package_line//$'\r'/}"
+          echo "::notice title=Debug APK package::$package_line"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
