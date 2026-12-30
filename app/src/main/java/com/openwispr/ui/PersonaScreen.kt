@@ -17,13 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -43,16 +36,16 @@ import com.openwispr.util.Constants
 import java.util.UUID
 
 // Nothing OS Dark Theme Tokens
-private val ColorDarkBg = Color(0xFF000000)
-private val ColorCardBg = Color(0xFF070709)
-private val ColorCardElevated = Color(0xFF101014)
-private val ColorSurfaceInput = Color(0xFF0C0D12)
-private val ColorBorder = Color(0xFF141416)
-private val ColorBorderSubtle = Color(0xFF262832)
-private val ColorRedAccent = Color(0xFFFF2E2E)
+private val ColorDarkBg = Color(0xFF121212)
+private val ColorCardBg = Color(0xFF1E1E1E)
+private val ColorCardElevated = Color(0xFF2A2A2A)
+private val ColorSurfaceInput = Color(0xFF1E1E1E)
+private val ColorBorder = Color(0xFF3C4043)
+private val ColorBorderSubtle = Color(0xFF3C4043)
+private val ColorRedAccent = Color(0xFF8AB4F8)
 private val ColorTextPrimary = Color(0xFFEEEEEE)
-private val ColorTextSecondary = Color(0xFF8E95A2)
-private val ColorMuted = Color(0xFF5A606E)
+private val ColorTextSecondary = Color(0xFF9AA0A6)
+private val ColorMuted = Color(0xFF70757D)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,11 +122,10 @@ fun PersonaScreen(
                             .align(Alignment.Center),
                         contentAlignment = Alignment.Center
                     ) {
-                        DotMatrixText(
-                            text = "PROMPTS",
-                            dotSize = 2.8.dp,
-                            dotSpacing = 0.9.dp,
-                            charSpacing = 1.8.dp,
+                        Text(
+                            text = "Prompts",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                     }
@@ -153,7 +145,7 @@ fun PersonaScreen(
                     Text(
                         text = "// GLOBAL TONE & FORMALITY",
                         fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         color = ColorMuted,
                         letterSpacing = 1.2.sp
@@ -173,7 +165,7 @@ fun PersonaScreen(
                                 text = "Select baseline voice tone applied to dictations:",
                                 fontSize = 12.sp,
                                 color = ColorTextSecondary,
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = FontFamily.Default
                             )
 
                             FormalityMode.values().forEach { mode ->
@@ -220,7 +212,7 @@ fun PersonaScreen(
                                                 Text(
                                                     text = mode.displayName.uppercase(),
                                                     fontSize = 13.sp,
-                                                    fontFamily = FontFamily.Monospace,
+                                                    fontFamily = FontFamily.Default,
                                                     fontWeight = FontWeight.Bold,
                                                     color = if (isSelected) Color.White else ColorTextSecondary
                                                 )
@@ -229,7 +221,7 @@ fun PersonaScreen(
                                                     Text(
                                                         text = "[INSPECTING]",
                                                         fontSize = 9.sp,
-                                                        fontFamily = FontFamily.Monospace,
+                                                        fontFamily = FontFamily.Default,
                                                         fontWeight = FontWeight.Bold,
                                                         color = ColorRedAccent
                                                     )
@@ -252,16 +244,8 @@ fun PersonaScreen(
                                         )
                                     }
 
-                                    // Sliding Note Drawer
-                                    AnimatedVisibility(
-                                        visible = isExpanded,
-                                        enter = expandVertically(
-                                            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
-                                        ) + fadeIn(animationSpec = tween(durationMillis = 200)),
-                                        exit = shrinkVertically(
-                                            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
-                                        ) + fadeOut(animationSpec = tween(durationMillis = 150))
-                                    ) {
+                                    // Prompt details
+                                    if (isExpanded) {
                                         PromptInspectionNote(
                                             mode = mode,
                                             promptText = currentPrompt,
@@ -299,7 +283,7 @@ fun PersonaScreen(
                         Text(
                             text = "// APP-SPECIFIC OVERRIDES",
                             fontSize = 9.sp,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = FontFamily.Default,
                             fontWeight = FontWeight.Bold,
                             color = ColorMuted,
                             letterSpacing = 1.2.sp
@@ -308,7 +292,7 @@ fun PersonaScreen(
                         Text(
                             text = "+ ADD RULE",
                             fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = FontFamily.Default,
                             fontWeight = FontWeight.Bold,
                             color = ColorRedAccent,
                             modifier = Modifier
@@ -333,7 +317,7 @@ fun PersonaScreen(
                                     text = "No app rules active. Dictations follow global tone across all applications.",
                                     fontSize = 12.sp,
                                     color = ColorMuted,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.Default,
                                     modifier = Modifier.padding(vertical = 4.dp)
                                 )
                             } else {
@@ -353,13 +337,13 @@ fun PersonaScreen(
                                                 text = rule.appName.uppercase(),
                                                 fontSize = 13.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                fontFamily = FontFamily.Monospace,
+                                                fontFamily = FontFamily.Default,
                                                 color = Color.White
                                             )
                                             Text(
                                                 text = rule.packageName,
                                                 fontSize = 10.sp,
-                                                fontFamily = FontFamily.Monospace,
+                                                fontFamily = FontFamily.Default,
                                                 color = ColorMuted,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
@@ -406,7 +390,7 @@ fun PersonaScreen(
                         Text(
                             text = "// CUSTOM PROMPT PROFILES",
                             fontSize = 9.sp,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = FontFamily.Default,
                             fontWeight = FontWeight.Bold,
                             color = ColorMuted,
                             letterSpacing = 1.2.sp
@@ -415,7 +399,7 @@ fun PersonaScreen(
                         Text(
                             text = "+ NEW PROFILE",
                             fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = FontFamily.Default,
                             fontWeight = FontWeight.Bold,
                             color = ColorRedAccent,
                             modifier = Modifier
@@ -439,7 +423,7 @@ fun PersonaScreen(
                                 text = "Multiple profiles can be saved. Exactly one active profile is used when Custom mode is selected:",
                                 fontSize = 12.sp,
                                 color = ColorTextSecondary,
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = FontFamily.Default
                             )
 
                             if (profiles.isEmpty()) {
@@ -447,7 +431,7 @@ fun PersonaScreen(
                                     text = "No custom profiles created yet. Tap '+ NEW PROFILE' to create one.",
                                     fontSize = 12.sp,
                                     color = ColorMuted,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.Default,
                                     modifier = Modifier.padding(vertical = 4.dp)
                                 )
                             } else {
@@ -487,7 +471,7 @@ fun PersonaScreen(
                                                     text = profile.name.uppercase(),
                                                     fontSize = 13.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    fontFamily = FontFamily.Monospace,
+                                                    fontFamily = FontFamily.Default,
                                                     color = if (isActive) Color.White else ColorTextSecondary
                                                 )
                                             }
@@ -530,7 +514,7 @@ fun PersonaScreen(
                     Text(
                         text = "// BASE SYSTEM PROMPT",
                         fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         color = ColorMuted,
                         letterSpacing = 1.2.sp
@@ -550,7 +534,7 @@ fun PersonaScreen(
                                 text = "Core prompt used by Default mode for gibberish and stutter removal. You can freely edit and reset anytime:",
                                 fontSize = 12.sp,
                                 color = ColorTextSecondary,
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = FontFamily.Default
                             )
 
                             OutlinedTextField(
@@ -561,7 +545,7 @@ fun PersonaScreen(
                                     .heightIn(min = 120.dp, max = 220.dp),
                                 textStyle = androidx.compose.ui.text.TextStyle(
                                     fontSize = 12.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.Default,
                                     color = ColorTextPrimary,
                                     lineHeight = 18.sp
                                 ),
@@ -591,7 +575,7 @@ fun PersonaScreen(
                                 ) {
                                     Text(
                                         text = "SAVE PROMPT",
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FontFamily.Default,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         color = Color.White
@@ -608,7 +592,7 @@ fun PersonaScreen(
                                 ) {
                                     Text(
                                         text = "RESET DEFAULT",
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FontFamily.Default,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         color = ColorRedAccent
@@ -631,7 +615,7 @@ fun PersonaScreen(
                 title = {
                     Text(
                         text = "Reset System Prompt?",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     )
@@ -640,7 +624,7 @@ fun PersonaScreen(
                     Text(
                         text = "This will restore the original speech cleaner instructions. Your current customizations to the base prompt will be overwritten.",
                         fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = FontFamily.Default
                     )
                 },
                 confirmButton = {
@@ -690,7 +674,7 @@ fun PersonaScreen(
                 title = {
                     Text(
                         text = "Add App Override",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = Color.White
@@ -702,7 +686,7 @@ fun PersonaScreen(
                             text = "Quick Presets:",
                             fontSize = 11.sp,
                             color = ColorMuted,
-                            fontFamily = FontFamily.Monospace
+                            fontFamily = FontFamily.Default
                         )
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -724,7 +708,7 @@ fun PersonaScreen(
                                     Text(
                                         text = name,
                                         fontSize = 11.sp,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FontFamily.Default,
                                         color = if (isSelected) Color.White else ColorTextSecondary
                                     )
                                 }
@@ -763,7 +747,7 @@ fun PersonaScreen(
                             text = "Formality Mode for this app:",
                             fontSize = 11.sp,
                             color = ColorMuted,
-                            fontFamily = FontFamily.Monospace
+                            fontFamily = FontFamily.Default
                         )
 
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -785,7 +769,7 @@ fun PersonaScreen(
                                         text = m.displayName,
                                         fontSize = 12.sp,
                                         color = Color.White,
-                                        fontFamily = FontFamily.Monospace
+                                        fontFamily = FontFamily.Default
                                     )
                                 }
                             }
@@ -796,7 +780,7 @@ fun PersonaScreen(
                                 text = "Custom profile:",
                                 fontSize = 11.sp,
                                 color = ColorMuted,
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = FontFamily.Default
                             )
                             ExposedDropdownMenuBox(
                                 expanded = profileMenuExpanded,
@@ -893,7 +877,7 @@ fun PersonaScreen(
                 title = {
                     Text(
                         text = "New Prompt Profile",
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = Color.White
@@ -922,7 +906,7 @@ fun PersonaScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 100.dp, max = 180.dp),
-                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, fontFamily = FontFamily.Monospace),
+                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, fontFamily = FontFamily.Default),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = ColorSurfaceInput,
                                 unfocusedContainerColor = ColorSurfaceInput,
@@ -989,7 +973,7 @@ private fun PromptInspectionNote(
             .fillMaxWidth()
             .padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF0C0D12))
+            .background(Color(0xFF1E1E1E))
             .border(1.dp, ColorBorderSubtle.copy(alpha = 0.8f), RoundedCornerShape(8.dp))
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -1003,7 +987,7 @@ private fun PromptInspectionNote(
             Text(
                 text = "// PROMPT DIRECTIVE",
                 fontSize = 9.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = FontFamily.Default,
                 fontWeight = FontWeight.Bold,
                 color = ColorMuted,
                 letterSpacing = 1.sp
@@ -1023,7 +1007,7 @@ private fun PromptInspectionNote(
                 Text(
                     text = if (isCopied) "COPIED ✓" else "COPY PROMPT",
                     fontSize = 9.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = FontFamily.Default,
                     fontWeight = FontWeight.Bold,
                     color = if (isCopied) ColorRedAccent else ColorTextSecondary
                 )
@@ -1041,14 +1025,14 @@ private fun PromptInspectionNote(
                     Text(
                         text = "SELECT ACTIVE PROFILE:",
                         fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         color = ColorMuted
                     )
                     Text(
                         text = "+ NEW PROFILE",
                         fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         color = ColorRedAccent,
                         modifier = Modifier
@@ -1079,7 +1063,7 @@ private fun PromptInspectionNote(
                                 Text(
                                     text = prof.name,
                                     fontSize = 10.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.Default,
                                     fontWeight = if (isProfActive) FontWeight.Bold else FontWeight.Normal,
                                     color = if (isProfActive) Color.White else ColorTextSecondary
                                 )
@@ -1121,7 +1105,7 @@ private fun PromptInspectionNote(
                     Text(
                         text = badgeText,
                         fontSize = 8.5.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.SemiBold,
                         color = ColorTextSecondary,
                         maxLines = 1,
@@ -1137,14 +1121,14 @@ private fun PromptInspectionNote(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(6.dp))
-                .background(Color(0xFF070709))
+                .background(Color(0xFF1E1E1E))
                 .border(0.5.dp, ColorBorder, RoundedCornerShape(6.dp))
                 .padding(8.dp)
         ) {
             Text(
                 text = promptText,
                 fontSize = 10.5.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = FontFamily.Default,
                 lineHeight = 15.sp,
                 color = ColorTextPrimary
             )
@@ -1154,7 +1138,7 @@ private fun PromptInspectionNote(
         Text(
             text = "Direct LLM system prompt. Zero telemetry or hidden modifications.",
             fontSize = 9.sp,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = FontFamily.Default,
             color = ColorMuted
         )
     }

@@ -3,21 +3,12 @@ package com.openwispr.ui
 import com.openwispr.BuildConfig
 import android.os.Build
 import android.os.SystemClock
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,27 +18,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openwispr.R
@@ -59,20 +39,19 @@ import com.openwispr.data.SettingsRepository
 import com.openwispr.util.Constants
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 // Deep OLED Pitch Black Palette (Identical to HomeScreen Nothing OS Spec)
-private val ColorDarkBg = Color(0xFF000000)
-private val ColorCardBg = Color(0xFF070709)
-private val ColorCardElevated = Color(0xFF101014)
-private val ColorSurfaceInput = Color(0xFF0C0D12)
-private val ColorBorder = Color(0xFF141416)
-private val ColorBorderSubtle = Color(0xFF262832)
-private val ColorRedAccent = Color(0xFFFF2E2E)
-private val ColorMuted = Color(0xFF8E95A2)
-private val ColorSubtle = Color(0xFF555B66)
+private val ColorDarkBg = Color(0xFF121212)
+private val ColorCardBg = Color(0xFF1E1E1E)
+private val ColorCardElevated = Color(0xFF2A2A2A)
+private val ColorSurfaceInput = Color(0xFF1E1E1E)
+private val ColorBorder = Color(0xFF3C4043)
+private val ColorBorderSubtle = Color(0xFF3C4043)
+private val ColorRedAccent = Color(0xFF8AB4F8)
+private val ColorMuted = Color(0xFF9AA0A6)
+private val ColorSubtle = Color(0xFF70757D)
 
 enum class SettingsSection(val title: String, val sectionIndex: String) {
     HardwarePermissions("Hardware & Permissions", "01 HARDWARE"),
@@ -332,7 +311,7 @@ fun SettingsScreen(
                             Text(
                                 text = "// SEARCH RESULTS (${searchResults.size})",
                                 fontSize = 9.sp,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = FontFamily.Default,
                                 fontWeight = FontWeight.Bold,
                                 color = ColorRedAccent,
                                 letterSpacing = 0.5.sp,
@@ -351,7 +330,7 @@ fun SettingsScreen(
                                     Text(
                                         text = "NO MATCHING SETTINGS FOUND",
                                         fontSize = 11.sp,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FontFamily.Default,
                                         color = ColorSubtle
                                     )
                                 }
@@ -517,7 +496,7 @@ fun SettingsScreen(
                                     label = {
                                         Text(
                                             text = "Groq API Key (gsk_...)",
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontSize = 11.sp
                                         )
                                     },
@@ -566,7 +545,7 @@ fun SettingsScreen(
                                                     text = "PASTE",
                                                     color = if (hasGskClip) ColorRedAccent else Color.White,
                                                     fontSize = 10.sp,
-                                                    fontFamily = FontFamily.Monospace,
+                                                    fontFamily = FontFamily.Default,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             }
@@ -584,14 +563,14 @@ fun SettingsScreen(
                                                     text = if (showKey) "HIDE" else "SHOW",
                                                     color = Color.White,
                                                     fontSize = 10.sp,
-                                                    fontFamily = FontFamily.Monospace,
+                                                    fontFamily = FontFamily.Default,
                                                     fontWeight = FontWeight.SemiBold
                                                 )
                                             }
                                         }
                                     },
                                     textStyle = LocalTextStyle.current.copy(
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FontFamily.Default,
                                         fontSize = 12.sp
                                     ),
                                     singleLine = true
@@ -601,7 +580,7 @@ fun SettingsScreen(
                                     text = apiKeyStorageError
                                         ?: "Android KeyStore AES-GCM · Auto-saved securely",
                                     fontSize = 10.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.Default,
                                     color = if (apiKeyStorageError != null) ColorRedAccent else ColorSubtle
                                 )
 
@@ -669,7 +648,7 @@ fun SettingsScreen(
                                             Text(
                                                 text = "TEST LATENCY",
                                                 fontSize = 10.5.sp,
-                                                fontFamily = FontFamily.Monospace,
+                                                fontFamily = FontFamily.Default,
                                                 fontWeight = FontWeight.Bold,
                                                 letterSpacing = 0.5.sp
                                             )
@@ -695,7 +674,7 @@ fun SettingsScreen(
                                                 text = msg,
                                                 color = if (validateOk == true) Color.White else ColorRedAccent,
                                                 fontSize = 10.sp,
-                                                fontFamily = FontFamily.Monospace,
+                                                fontFamily = FontFamily.Default,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         }
@@ -735,7 +714,7 @@ fun SettingsScreen(
                                 Text(
                                     text = "SARVAM AI",
                                     fontSize = 10.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.Default,
                                     fontWeight = FontWeight.Bold,
                                     color = ColorRedAccent,
                                     letterSpacing = 0.6.sp
@@ -752,7 +731,7 @@ fun SettingsScreen(
                                     label = {
                                         Text(
                                             text = "Sarvam API Key (sk_...)",
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontSize = 11.sp
                                         )
                                     },
@@ -773,13 +752,13 @@ fun SettingsScreen(
                                                 text = if (showSarvamKey) "HIDE" else "SHOW",
                                                 color = Color.White,
                                                 fontSize = 10.sp,
-                                                fontFamily = FontFamily.Monospace,
+                                                fontFamily = FontFamily.Default,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         }
                                     },
                                     textStyle = LocalTextStyle.current.copy(
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FontFamily.Default,
                                         fontSize = 12.sp
                                     ),
                                     singleLine = true
@@ -789,7 +768,7 @@ fun SettingsScreen(
                                     text = sarvamApiKeyStorageError
                                         ?: "Android KeyStore AES-GCM · Sarvam key auto-saved securely",
                                     fontSize = 10.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.Default,
                                     color = if (sarvamApiKeyStorageError != null) ColorRedAccent else ColorSubtle
                                 )
 
@@ -843,7 +822,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "TEST SARVAM",
                                             fontSize = 10.5.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 0.5.sp
                                         )
@@ -855,7 +834,7 @@ fun SettingsScreen(
                                         text = message,
                                         color = if (sarvamValidateOk == true) Color.White else ColorRedAccent,
                                         fontSize = 10.sp,
-                                        fontFamily = FontFamily.Monospace
+                                        fontFamily = FontFamily.Default
                                     )
                                 }
 
@@ -873,102 +852,57 @@ fun SettingsScreen(
                                 Text(
                                     text = "Sarvam STT: saaras:v4 • REST API: 30s max (29s app cap)",
                                     fontSize = 9.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.Default,
                                     color = ColorMuted
                                 )
                             }
                         }
 
                         SettingsSection.BubbleAndInterface -> {
-                            // Live Precision Nothing OS Bubble Calibration Stage (Fixed Bounds: Zero Layout Shift)
-                            Box(
+                            OledSettingsCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(160.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(ColorCardBg)
-                                    .border(1.dp, ColorBorder, RoundedCornerShape(14.dp)),
-                                contentAlignment = Alignment.Center
                             ) {
-                                // Precision Reticle & Calibration Canvas
-                                androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-                                    val w = size.width
-                                    val h = size.height
-                                    val cx = w / 2f
-                                    val cy = h / 2f
-                                    val crosshairColor = ColorBorderSubtle.copy(alpha = 0.6f)
-                                    val redTickColor = ColorRedAccent.copy(alpha = 0.5f)
-
-                                    // Center crosshair ticks
-                                    drawLine(crosshairColor, Offset(cx - 16.dp.toPx(), cy), Offset(cx + 16.dp.toPx(), cy), 1.dp.toPx())
-                                    drawLine(crosshairColor, Offset(cx, cy - 16.dp.toPx()), Offset(cx, cy + 16.dp.toPx()), 1.dp.toPx())
-
-                                    // Corner brackets (L-ticks)
-                                    val pad = 12.dp.toPx()
-                                    val len = 8.dp.toPx()
-                                    // Top-Left
-                                    drawLine(redTickColor, Offset(pad, pad), Offset(pad + len, pad), 1.5.dp.toPx())
-                                    drawLine(redTickColor, Offset(pad, pad), Offset(pad, pad + len), 1.5.dp.toPx())
-                                    // Top-Right
-                                    drawLine(crosshairColor, Offset(w - pad, pad), Offset(w - pad - len, pad), 1.5.dp.toPx())
-                                    drawLine(crosshairColor, Offset(w - pad, pad), Offset(w - pad, pad + len), 1.5.dp.toPx())
-                                    // Bottom-Left
-                                    drawLine(crosshairColor, Offset(pad, h - pad), Offset(pad + len, h - pad), 1.5.dp.toPx())
-                                    drawLine(crosshairColor, Offset(pad, h - pad), Offset(pad, h - pad - len), 1.5.dp.toPx())
-                                    // Bottom-Right
-                                    drawLine(redTickColor, Offset(w - pad, h - pad), Offset(w - pad - len, h - pad), 1.5.dp.toPx())
-                                    drawLine(redTickColor, Offset(w - pad, h - pad), Offset(w - pad, h - pad - len), 1.5.dp.toPx())
-
-                                    // Subtle allocation boundary reference ring
-                                    drawCircle(
-                                        color = ColorBorderSubtle.copy(alpha = 0.3f),
-                                        radius = 54.dp.toPx(),
-                                        center = Offset(cx, cy),
-                                        style = Stroke(
-                                            width = 1.dp.toPx(),
-                                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
-                                        )
-                                    )
-                                }
-
-                                // Live Proportional Bubble
-                                Box(
-                                    modifier = Modifier
-                                        .size(bubbleDp.dp)
-                                        .clip(RoundedCornerShape((bubbleDp * 0.28f).dp))
-                                        .background(ColorCardElevated.copy(alpha = (bubbleOpacity / 100f).coerceIn(0.2f, 1.0f)))
-                                        .border(
-                                            width = 1.dp,
-                                            color = ColorRedAccent.copy(alpha = (bubbleOpacity / 100f).coerceAtLeast(0.35f)),
-                                            shape = RoundedCornerShape((bubbleDp * 0.28f).dp)
-                                        ),
-                                    contentAlignment = Alignment.Center
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
                                 ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_bubble),
-                                        contentDescription = "Bubble Preview",
-                                        tint = ColorRedAccent.copy(alpha = (bubbleOpacity / 100f).coerceIn(0.25f, 1.0f)),
-                                        modifier = Modifier.size((bubbleDp * 0.44f).dp)
-                                    )
-                                }
-
-                                // Telemetry readout pinned to bottom of fixed stage
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .padding(bottom = 8.dp)
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(ColorDarkBg.copy(alpha = 0.85f))
-                                        .border(0.5.dp, ColorBorderSubtle, RoundedCornerShape(4.dp))
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                                ) {
+                                    Box(
+                                        modifier = Modifier.size(96.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(bubbleDp.dp.coerceAtMost(88.dp))
+                                                .clip(CircleShape)
+                                                .background(
+                                                    ColorCardElevated.copy(
+                                                        alpha = (bubbleOpacity / 100f).coerceIn(0.2f, 1f)
+                                                    )
+                                                )
+                                                .border(1.dp, ColorRedAccent, CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_bubble),
+                                                contentDescription = "Bubble preview",
+                                                tint = ColorRedAccent,
+                                                modifier = Modifier.size((bubbleDp * 0.44f).dp)
+                                            )
+                                        }
+                                    }
                                     Text(
-                                        text = "// SCALE 1:1 • ${bubbleDp}DP • ${bubbleOpacity}% OPACITY",
-                                        fontSize = 8.5.sp,
-                                        fontFamily = FontFamily.Monospace,
+                                        text = "Floating bubble preview",
+                                        fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = ColorMuted,
-                                        letterSpacing = 0.6.sp
+                                        color = Color.White
+                                    )
+                                    Text(
+                                        text = "$bubbleDp dp • $bubbleOpacity% opacity",
+                                        fontSize = 14.sp,
+                                        color = ColorMuted
                                     )
                                 }
                             }
@@ -985,7 +919,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "SIZE PRESETS",
                                             fontSize = 10.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontWeight = FontWeight.Bold,
                                             color = ColorMuted,
                                             letterSpacing = 0.6.sp
@@ -993,7 +927,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "QUICK SELECT",
                                             fontSize = 8.5.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             color = ColorSubtle
                                         )
                                     }
@@ -1031,7 +965,7 @@ fun SettingsScreen(
                                                     Text(
                                                         text = name,
                                                         fontSize = 9.sp,
-                                                        fontFamily = FontFamily.Monospace,
+                                                        fontFamily = FontFamily.Default,
                                                         fontWeight = FontWeight.Bold,
                                                         color = if (isSelected) ColorRedAccent else ColorSubtle,
                                                         letterSpacing = 0.5.sp
@@ -1039,7 +973,7 @@ fun SettingsScreen(
                                                     Text(
                                                         text = "${size} DP",
                                                         fontSize = 10.5.sp,
-                                                        fontFamily = FontFamily.Monospace,
+                                                        fontFamily = FontFamily.Default,
                                                         fontWeight = FontWeight.Bold,
                                                         color = if (isSelected) Color.White else ColorMuted
                                                     )
@@ -1061,7 +995,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "FLOATING BUBBLE SIZE",
                                             fontSize = 10.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontWeight = FontWeight.Bold,
                                             color = ColorMuted,
                                             letterSpacing = 0.6.sp
@@ -1069,13 +1003,13 @@ fun SettingsScreen(
                                         Text(
                                             text = "${bubbleDp} DP",
                                             fontSize = 11.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White
                                         )
                                     }
 
-                                    TactileNothingSlider(
+                                    StandardSlider(
                                         value = bubbleDp.toFloat(),
                                         onValueChange = {
                                             bubbleDp = it.roundToInt()
@@ -1100,7 +1034,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "BUBBLE OPACITY",
                                             fontSize = 10.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontWeight = FontWeight.Bold,
                                             color = ColorMuted,
                                             letterSpacing = 0.6.sp
@@ -1108,13 +1042,13 @@ fun SettingsScreen(
                                         Text(
                                             text = "${bubbleOpacity}%",
                                             fontSize = 11.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White
                                         )
                                     }
 
-                                    TactileNothingSlider(
+                                    StandardSlider(
                                         value = bubbleOpacity.toFloat(),
                                         onValueChange = {
                                             bubbleOpacity = it.roundToInt()
@@ -1140,7 +1074,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "MAX RECORDING DURATION",
                                             fontSize = 10.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontWeight = FontWeight.Bold,
                                             color = ColorMuted,
                                             letterSpacing = 0.6.sp
@@ -1148,13 +1082,13 @@ fun SettingsScreen(
                                         Text(
                                             text = durationLabel,
                                             fontSize = 11.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontWeight = FontWeight.Bold,
                                             color = Color.White
                                         )
                                     }
 
-                                    TactileNothingSlider(
+                                    StandardSlider(
                                         value = maxSec.toFloat(),
                                         onValueChange = {
                                             maxSec = it.roundToInt()
@@ -1191,7 +1125,7 @@ fun SettingsScreen(
                                 }
                             }
 
-                            // 1. Current Snooze Timeout & Dot Matrix Pattern Card
+                            // 1. Current snooze timeout
                             OledSettingsCard {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Row(
@@ -1202,7 +1136,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "CURRENT SNOOZE TIMEOUT",
                                             fontSize = 9.5.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontWeight = FontWeight.Bold,
                                             color = ColorMuted,
                                             letterSpacing = 0.6.sp
@@ -1235,7 +1169,7 @@ fun SettingsScreen(
                                                     Text(
                                                         text = "UNSNOOZE",
                                                         fontSize = 8.5.sp,
-                                                        fontFamily = FontFamily.Monospace,
+                                                        fontFamily = FontFamily.Default,
                                                         fontWeight = FontWeight.Bold,
                                                         color = ColorRedAccent,
                                                         letterSpacing = 0.5.sp
@@ -1262,7 +1196,7 @@ fun SettingsScreen(
                                             Text(
                                                 text = String.format("STATUS: ACTIVE • %02d:%02d REMAINING", remMins, remSecs),
                                                 fontSize = 9.sp,
-                                                fontFamily = FontFamily.Monospace,
+                                                fontFamily = FontFamily.Default,
                                                 fontWeight = FontWeight.Bold,
                                                 color = ColorRedAccent,
                                                 letterSpacing = 0.5.sp
@@ -1282,7 +1216,7 @@ fun SettingsScreen(
                                             Text(
                                                 text = "STATUS: INACTIVE • SNOOZE READY",
                                                 fontSize = 9.sp,
-                                                fontFamily = FontFamily.Monospace,
+                                                fontFamily = FontFamily.Default,
                                                 fontWeight = FontWeight.Medium,
                                                 color = ColorSubtle,
                                                 letterSpacing = 0.5.sp
@@ -1295,15 +1229,14 @@ fun SettingsScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        DotMatrixText(
-                                            text = SettingsRepository.formatSnoozeDuration(snoozeMinutes).uppercase(),
-                                            dotSize = 2.8.dp,
-                                            dotSpacing = 1.dp,
-                                            charSpacing = 1.4.dp,
+                                        Text(
+                                            text = SettingsRepository.formatSnoozeDuration(snoozeMinutes),
+                                            fontSize = 24.sp,
+                                            fontWeight = FontWeight.Bold,
                                             color = Color.White
                                         )
 
-                                        SnoozeTimeoutGlyphMatrix(isSnoozed = isSnoozed)
+                                        SnoozeStatusLabel(isSnoozed = isSnoozed)
                                     }
                                 }
                             }
@@ -1314,7 +1247,7 @@ fun SettingsScreen(
                                     Text(
                                         text = "QUICK DURATION PRESETS",
                                         fontSize = 10.sp,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FontFamily.Default,
                                         fontWeight = FontWeight.Bold,
                                         color = ColorMuted,
                                         letterSpacing = 0.6.sp
@@ -1349,12 +1282,12 @@ fun SettingsScreen(
                                                     horizontalAlignment = Alignment.CenterHorizontally,
                                                     verticalArrangement = Arrangement.Center
                                                 ) {
-                                                    SnoozeClockDialIcon(isSelected = isSelected)
+                                                    SnoozePresetIcon(isSelected = isSelected)
                                                     Spacer(modifier = Modifier.height(8.dp))
                                                     Text(
                                                         text = SettingsRepository.formatSnoozeDuration(preset).uppercase(),
                                                         fontSize = 10.sp,
-                                                        fontFamily = FontFamily.Monospace,
+                                                        fontFamily = FontFamily.Default,
                                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                         color = if (isSelected) Color.White else ColorMuted
                                                     )
@@ -1365,87 +1298,22 @@ fun SettingsScreen(
                                 }
                             }
 
-                            // 3. Custom Timeout Trigger Button
-                            val arrowRotation by animateFloatAsState(
-                                targetValue = if (isCustomExpanded) 180f else 0f,
-                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                label = "CustomExpandRotation"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(ColorCardBg)
-                                    .border(
-                                        width = if (isCustomExpanded) 1.2.dp else 1.dp,
-                                        color = if (isCustomExpanded) ColorRedAccent else ColorBorderSubtle,
-                                        shape = RoundedCornerShape(14.dp)
-                                    )
-                                    .clickable {
-                                        isCustomExpanded = !isCustomExpanded
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    }
-                                    .padding(horizontal = 16.dp),
-                                contentAlignment = Alignment.Center
+                            TextButton(
+                                onClick = { isCustomExpanded = !isCustomExpanded },
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(6.dp)
-                                                .clip(CircleShape)
-                                                .background(if (isCustomExpanded) ColorRedAccent else ColorSubtle)
-                                        )
-                                        Text(
-                                            text = "CUSTOM TIMEOUT",
-                                            fontSize = 10.5.sp,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (isCustomExpanded) Color.White else ColorMuted,
-                                            letterSpacing = 0.8.sp
-                                        )
-                                    }
-
-                                    Text(
-                                        text = "▼",
-                                        fontSize = 10.sp,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = if (isCustomExpanded) ColorRedAccent else ColorSubtle,
-                                        modifier = Modifier.graphicsLayer { rotationZ = arrowRotation }
-                                    )
-                                }
+                                Text(if (isCustomExpanded) "Hide custom duration" else "Set custom duration")
                             }
 
                             // 4. Custom Duration Picker Card (Animated Reveal)
-                            AnimatedVisibility(
-                                visible = isCustomExpanded,
-                                enter = expandVertically(
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioLowBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
-                                    )
-                                ) + fadeIn(animationSpec = tween(250)),
-                                exit = shrinkVertically(
-                                    animationSpec = spring(
-                                        stiffness = Spring.StiffnessMediumLow
-                                    )
-                                ) + fadeOut(animationSpec = tween(200))
-                            ) {
+                            if (isCustomExpanded) {
                                 OledSettingsCard {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
                                             text = "CUSTOM DURATION",
                                             fontSize = 10.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontWeight = FontWeight.Bold,
                                             color = ColorMuted,
                                             letterSpacing = 0.6.sp
@@ -1453,7 +1321,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "Set snooze time from 1 minute to 24 hours",
                                             fontSize = 9.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             color = ColorSubtle
                                         )
                                     }
@@ -1471,7 +1339,7 @@ fun SettingsScreen(
                                             Text(
                                                 text = "HOURS",
                                                 fontSize = 9.sp,
-                                                fontFamily = FontFamily.Monospace,
+                                                fontFamily = FontFamily.Default,
                                                 fontWeight = FontWeight.Bold,
                                                 color = ColorSubtle
                                             )
@@ -1481,7 +1349,7 @@ fun SettingsScreen(
                                             Text(
                                                 text = "MINUTES",
                                                 fontSize = 9.sp,
-                                                fontFamily = FontFamily.Monospace,
+                                                fontFamily = FontFamily.Default,
                                                 fontWeight = FontWeight.Bold,
                                                 color = ColorSubtle
                                             )
@@ -1489,128 +1357,59 @@ fun SettingsScreen(
                                         Spacer(modifier = Modifier.width(28.dp))
                                     }
 
-                                    // Flanking Arc Gauges & Number Drums (148dp identical height, Top aligned)
                                     Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceEvenly,
-                                        verticalAlignment = Alignment.Top
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        // Left Arc Gauge (148.dp)
-                                        FlankingArcGauge(isLeft = true)
-
-                                        // Hours Drum Wheel (148.dp)
-                                        val hoursValues = remember { (0..24).toList() }
-                                        SnoozeWheelDrum(
+                                        SnoozeDurationDropdown(
+                                            label = "Hours",
                                             selectedValue = customHours,
-                                            values = hoursValues,
+                                            values = remember { (0..24).toList() },
                                             onValueChange = { newHr ->
                                                 customHours = newHr
                                                 if (customHours == 24) customMins = 0
                                                 val total = (customHours * 60 + customMins).coerceIn(1, 1440)
                                                 snoozeMinutes = total
                                                 settings.snoozeDurationMinutes = total
-                                            }
+                                            },
+                                            modifier = Modifier.weight(1f)
                                         )
-
-                                        // Center Twin Dots (aligned vertically with the capsules)
-                                        Box(
-                                            modifier = Modifier.height(148.dp),
-                                            contentAlignment = Alignment.TopCenter
-                                        ) {
-                                            Column(
-                                                modifier = Modifier.padding(top = 26.dp),
-                                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(5.dp)
-                                                        .clip(CircleShape)
-                                                        .background(Color.White)
-                                                )
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(5.dp)
-                                                        .clip(CircleShape)
-                                                        .background(Color.White)
-                                                )
-                                            }
-                                        }
-
-                                        // Minutes Drum Wheel (148.dp)
-                                        val minutesValues = remember { (0..59).toList() }
-                                        SnoozeWheelDrum(
+                                        SnoozeDurationDropdown(
+                                            label = "Minutes",
                                             selectedValue = customMins,
-                                            values = minutesValues,
+                                            values = remember { (0..59).toList() },
                                             onValueChange = { newMin ->
                                                 customMins = newMin
                                                 if (customHours == 24) customHours = 0
                                                 val total = (customHours * 60 + customMins).coerceIn(1, 1440)
                                                 snoozeMinutes = total
                                                 settings.snoozeDurationMinutes = total
-                                            }
+                                            },
+                                            modifier = Modifier.weight(1f)
                                         )
-
-                                        // Right Arc Gauge (148.dp)
-                                        FlankingArcGauge(isLeft = false)
                                     }
 
-                                    // Live Dotted Countdown Timer (shown when snoozed)
-                                    AnimatedVisibility(
-                                        visible = isSnoozed,
-                                        enter = expandVertically() + fadeIn(),
-                                        exit = shrinkVertically() + fadeOut()
-                                    ) {
+                                    if (isSnoozed) {
                                         SnoozeActiveProgressTimer(
                                             snoozeUntilMs = settings.snoozeUntilMs,
                                             totalDurationMinutes = snoozeMinutes,
-                                            onExpire = {
-                                                isSnoozed = false
-                                            }
+                                            onExpire = { isSnoozed = false }
                                         )
                                     }
 
 
-                                    // SET DURATION Pill Action Button
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(50.dp)
-                                            .clip(RoundedCornerShape(25.dp))
-                                            .background(ColorRedAccent)
-                                            .clickable {
-                                                val total = (customHours * 60 + customMins).coerceIn(1, 1440)
-                                                snoozeMinutes = total
-                                                settings.snoozeDurationMinutes = total
-                                                settings.snooze(total)
-                                                isSnoozed = true
-                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            }
-                                            .padding(horizontal = 24.dp),
-                                        contentAlignment = Alignment.Center
+                                    Button(
+                                        onClick = {
+                                            val total = (customHours * 60 + customMins).coerceIn(1, 1440)
+                                            snoozeMinutes = total
+                                            settings.snoozeDurationMinutes = total
+                                            settings.snooze(total)
+                                            isSnoozed = true
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Spacer(modifier = Modifier.width(18.dp))
-                                            Text(
-                                                text = "SET DURATION",
-                                                fontSize = 12.sp,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF060709),
-                                                letterSpacing = 1.2.sp
-                                            )
-                                            Text(
-                                                text = "→",
-                                                fontSize = 16.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF060709)
-                                            )
-                                        }
+                                        Text("Set snooze duration")
                                     }
                                 }
                             }
@@ -1642,7 +1441,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "DATA PRIVACY & STORAGE",
                                             fontSize = 10.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             fontWeight = FontWeight.Bold,
                                             color = ColorMuted,
                                             letterSpacing = 0.6.sp
@@ -1650,7 +1449,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "LOCAL ONLY",
                                             fontSize = 8.5.sp,
-                                            fontFamily = FontFamily.Monospace,
+                                            fontFamily = FontFamily.Default,
                                             color = ColorSubtle
                                         )
                                     }
@@ -1658,7 +1457,7 @@ fun SettingsScreen(
                                     Text(
                                         text = "Voice dictations are stored in private on-device SQLite database. Purging permanently removes all transcript records.",
                                         fontSize = 10.sp,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FontFamily.Default,
                                         color = ColorMuted,
                                         lineHeight = 14.sp
                                     )
@@ -1689,7 +1488,7 @@ fun SettingsScreen(
                                             Text(
                                                 text = if (purging) "PURGING..." else "PURGE TRANSCRIPT HISTORY",
                                                 fontSize = 10.sp,
-                                                fontFamily = FontFamily.Monospace,
+                                                fontFamily = FontFamily.Default,
                                                 fontWeight = FontWeight.Bold,
                                                 color = ColorRedAccent,
                                                 letterSpacing = 0.5.sp
@@ -1700,7 +1499,7 @@ fun SettingsScreen(
                                             Text(
                                                 text = purgeMessage.orEmpty(),
                                                 fontSize = 10.sp,
-                                                fontFamily = FontFamily.Monospace,
+                                                fontFamily = FontFamily.Default,
                                                 fontWeight = FontWeight.Bold,
                                                 color = if (purgeConfirmed) Color.White else ColorRedAccent,
                                                 maxLines = 2
@@ -1718,7 +1517,7 @@ fun SettingsScreen(
                                                 Text(
                                                     text = "Purge transcript history?",
                                                     color = Color.White,
-                                                    fontFamily = FontFamily.Monospace,
+                                                    fontFamily = FontFamily.Default,
                                                     fontWeight = FontWeight.Bold
                                                 )
                                             },
@@ -1759,7 +1558,7 @@ fun SettingsScreen(
                                                     Text(
                                                         text = "PURGE",
                                                         color = ColorRedAccent,
-                                                        fontFamily = FontFamily.Monospace,
+                                                        fontFamily = FontFamily.Default,
                                                         fontWeight = FontWeight.Bold
                                                     )
                                                 }
@@ -1821,11 +1620,10 @@ private fun SettingsTopBarHeader(
                 .align(Alignment.Center),
             contentAlignment = Alignment.Center
         ) {
-            DotMatrixText(
-                text = "SETTINGS",
-                dotSize = 2.8.dp,
-                dotSpacing = 0.9.dp,
-                charSpacing = 1.8.dp,
+            Text(
+                text = "Settings",
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
                 color = Color.White
             )
         }
@@ -1881,7 +1679,7 @@ private fun SettingsSubPageHeader(
             Text(
                 text = title.uppercase(),
                 fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = FontFamily.Default,
                 fontWeight = FontWeight.Bold,
                 color = Color.White,
                 letterSpacing = 0.8.sp,
@@ -1905,7 +1703,7 @@ private fun SettingsSubPageHeader(
                 Text(
                     text = "RESET",
                     fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = FontFamily.Default,
                     fontWeight = FontWeight.Bold,
                     color = ColorRedAccent,
                     letterSpacing = 0.6.sp
@@ -1948,7 +1746,7 @@ private fun SettingsSearchBar(
                     Text(
                         text = "Search settings, models, bubble...",
                         fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         color = ColorSubtle
                     )
                 }
@@ -1959,7 +1757,7 @@ private fun SettingsSearchBar(
                     textStyle = androidx.compose.ui.text.TextStyle(
                         color = Color.White,
                         fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
+                        fontFamily = FontFamily.Default
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -2020,7 +1818,7 @@ private fun SettingsCategoryCard(
                     Text(
                         text = "// $sectionNumber",
                         fontSize = 9.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         color = ColorRedAccent,
                         letterSpacing = 0.5.sp
@@ -2028,7 +1826,7 @@ private fun SettingsCategoryCard(
                     Text(
                         text = title,
                         fontSize = 11.5.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                         letterSpacing = 0.6.sp
@@ -2061,7 +1859,7 @@ private fun SettingsCategoryCard(
                     Text(
                         text = statusTag,
                         fontSize = 8.5.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         color = ColorMuted,
                         letterSpacing = 0.5.sp
@@ -2112,7 +1910,7 @@ private fun SearchResultCard(
                     text = result.title,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = FontFamily.Default,
                     color = Color.White
                 )
                 Text(
@@ -2132,7 +1930,7 @@ private fun SearchResultCard(
             Text(
                 text = "// ${result.section.sectionIndex} › ${result.title.uppercase()}",
                 fontSize = 8.5.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = FontFamily.Default,
                 color = ColorRedAccent,
                 letterSpacing = 0.4.sp
             )
@@ -2140,12 +1938,9 @@ private fun SearchResultCard(
     }
 }
 
-/**
- * Tactile Custom Nothing Slider matching user reference image.
- * Features pill-shaped track, active red accent bar, discrete step dots, and vertical divider thumb.
- */
+/** Standard Material slider used by the bubble and recording settings. */
 @Composable
-fun TactileNothingSlider(
+fun StandardSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
@@ -2154,128 +1949,29 @@ fun TactileNothingSlider(
     rightLabel: String,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
-    val rangeSpan = (valueRange.endInclusive - valueRange.start).coerceAtLeast(1f)
-    val fraction = ((value - valueRange.start) / rangeSpan).coerceIn(0f, 1f)
-    var lastSnappedSlot by remember { mutableIntStateOf(-1) }
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // Left endpoint label (e.g. "A" or "40 DP")
-        Text(
-            text = leftLabel,
-            fontSize = 11.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            color = ColorSubtle
+    Column(modifier = modifier.fillMaxWidth()) {
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps.coerceAtLeast(0),
+            modifier = Modifier.fillMaxWidth()
         )
-
-        // Custom Slider Track Box
-        BoxWithConstraints(
-            modifier = Modifier
-                .weight(1f)
-                .height(34.dp)
-                .semantics {
-                    progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange, steps)
-                }
-                .pointerInput(valueRange, steps) {
-                    fun updateFromOffset(x: Float) {
-                        val newFraction = (x / size.width).coerceIn(0f, 1f)
-                        val totalSlots = steps + 1
-                        val snappedSlot = (newFraction * totalSlots).roundToInt()
-                        if (snappedSlot != lastSnappedSlot) {
-                            lastSnappedSlot = snappedSlot
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                        val snappedFraction = (snappedSlot.toFloat() / totalSlots).coerceIn(0f, 1f)
-                        val newValue = valueRange.start + snappedFraction * rangeSpan
-                        onValueChange(newValue)
-                    }
-
-                    detectTapGestures { offset ->
-                        updateFromOffset(offset.x)
-                    }
-                }
-                .pointerInput(valueRange, steps) {
-                    fun updateFromOffset(x: Float) {
-                        val newFraction = (x / size.width).coerceIn(0f, 1f)
-                        val totalSlots = steps + 1
-                        val snappedSlot = (newFraction * totalSlots).roundToInt()
-                        if (snappedSlot != lastSnappedSlot) {
-                            lastSnappedSlot = snappedSlot
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                        val snappedFraction = (snappedSlot.toFloat() / totalSlots).coerceIn(0f, 1f)
-                        val newValue = valueRange.start + snappedFraction * rangeSpan
-                        onValueChange(newValue)
-                    }
-
-                    detectHorizontalDragGestures { change, _ ->
-                        change.consume()
-                        updateFromOffset(change.position.x)
-                    }
-                },
-            contentAlignment = Alignment.CenterStart
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            val trackWidth = maxWidth
-            val thumbOffset = trackWidth * fraction
-
-            // Inactive Track Background Pill
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(ColorCardElevated)
-                    .border(1.dp, ColorBorderSubtle, RoundedCornerShape(7.dp))
+            Text(
+                text = leftLabel,
+                fontSize = 12.sp,
+                color = ColorMuted
             )
-
-            // Active Track Fill Pill
-            Box(
-                modifier = Modifier
-                    .width(thumbOffset.coerceAtLeast(7.dp))
-                    .height(14.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(ColorRedAccent)
-            )
-
-            // Discrete Step Dots on Track
-            val totalSlots = steps + 1
-            for (stepIdx in 1 until totalSlots) {
-                val stepFraction = stepIdx.toFloat() / totalSlots
-                val dotX = trackWidth * stepFraction
-                Box(
-                    modifier = Modifier
-                        .offset(x = dotX - 2.dp)
-                        .size(4.dp)
-                        .clip(CircleShape)
-                        .background(if (stepFraction <= fraction) Color.White.copy(alpha = 0.7f) else ColorSubtle)
-                )
-            }
-
-            // Vertical Indicator Divider Thumb (Matching user uploaded image)
-            Box(
-                modifier = Modifier
-                    .offset(x = (thumbOffset - 2.dp).coerceIn(0.dp, trackWidth - 4.dp))
-                    .width(4.dp)
-                    .height(26.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(Color.White)
-                    .border(0.5.dp, ColorRedAccent, RoundedCornerShape(2.dp))
+            Text(
+                text = rightLabel,
+                fontSize = 12.sp,
+                color = ColorMuted
             )
         }
-
-        // Right endpoint label (e.g. "A" or "100 DP")
-        Text(
-            text = rightLabel,
-            fontSize = 13.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
-        )
     }
 }
 
@@ -2334,7 +2030,7 @@ private fun TelemetryStripItem(
         Text(
             text = label,
             fontSize = 8.sp,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = FontFamily.Default,
             fontWeight = FontWeight.SemiBold,
             color = ColorSubtle,
             letterSpacing = 0.6.sp
@@ -2343,7 +2039,7 @@ private fun TelemetryStripItem(
         Text(
             text = value,
             fontSize = 10.5.sp,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = FontFamily.Default,
             fontWeight = FontWeight.Bold,
             color = if (isAlert) ColorRedAccent else Color.White,
             letterSpacing = 0.3.sp
@@ -2410,7 +2106,7 @@ private fun PermissionRow(
                     text = subtitle,
                     fontSize = 9.5.sp,
                     color = ColorMuted,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = FontFamily.Default,
                     letterSpacing = 0.2.sp
                 )
             }
@@ -2438,7 +2134,7 @@ private fun PermissionRow(
                 text = actionText.uppercase(),
                 fontSize = 9.5.sp,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = FontFamily.Default,
                 color = if (isGranted) Color.White else ColorRedAccent,
                 letterSpacing = 0.5.sp
             )
@@ -2467,14 +2163,14 @@ private fun ModelDropdown(
             Text(
                 text = label.uppercase(),
                 fontSize = 9.5.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = FontFamily.Default,
                 color = ColorMuted,
                 letterSpacing = 0.6.sp
             )
             Text(
                 text = category,
                 fontSize = 8.5.sp,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = FontFamily.Default,
                 color = ColorSubtle
             )
         }
@@ -2494,7 +2190,7 @@ private fun ModelDropdown(
                 shape = RoundedCornerShape(10.dp),
                 colors = textFieldColors,
                 textStyle = LocalTextStyle.current.copy(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = FontFamily.Default,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 ),
@@ -2527,14 +2223,14 @@ private fun ModelDropdown(
                                     Text(
                                         text = Constants.formatShortModelName(model),
                                         color = if (isSelected) ColorRedAccent else Color.White,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FontFamily.Default,
                                         fontSize = 11.5.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                     )
                                     Text(
                                         text = model,
                                         color = ColorSubtle,
-                                        fontFamily = FontFamily.Monospace,
+                                        fontFamily = FontFamily.Default,
                                         fontSize = 9.sp
                                     )
                                 }
@@ -2564,14 +2260,14 @@ private fun TelemetryRow(label: String, value: String) {
         Text(
             text = label,
             fontSize = 9.5.sp,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = FontFamily.Default,
             color = ColorSubtle,
             letterSpacing = 0.5.sp
         )
         Text(
             text = value,
             fontSize = 10.5.sp,
-            fontFamily = FontFamily.Monospace,
+            fontFamily = FontFamily.Default,
             fontWeight = FontWeight.Medium,
             color = Color.White
         )
@@ -2579,288 +2275,81 @@ private fun TelemetryRow(label: String, value: String) {
 }
 
 @Composable
-private fun SnoozeTimeoutGlyphMatrix(
+private fun SnoozeStatusLabel(
     isSnoozed: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "GlyphMatrixAnim")
-    val phase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 2f * Math.PI.toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(if (isSnoozed) 1600 else 3200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "GlyphPhase"
-    )
-
-    Canvas(modifier = modifier.size(54.dp)) {
-        val cols = 7
-        val rows = 7
-        val dotRadius = 1.8.dp.toPx()
-        val spacingX = size.width / (cols + 1)
-        val spacingY = size.height / (rows + 1)
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val maxDist = size.width * 0.46f
-
-        for (r in 0 until rows) {
-            for (c in 0 until cols) {
-                val x = (c + 1) * spacingX
-                val y = (r + 1) * spacingY
-                val dist = (Offset(x, y) - center).getDistance()
-                if (dist <= maxDist) {
-                    val isRed = (c >= 4 && r >= 2) || (c == 6 && r >= 1)
-                    val wave = (kotlin.math.sin(phase + (c * 0.7f + r * 0.5f)) + 1f) / 2f
-                    if (isRed) {
-                        val pulseScale = if (isSnoozed) 1.8f + 1.2f * wave else 2.0f + 0.4f * wave
-                        val pulseAlpha = if (isSnoozed) 0.20f + 0.50f * wave else 0.25f + 0.20f * wave
-                        drawCircle(
-                            color = ColorRedAccent.copy(alpha = pulseAlpha),
-                            radius = dotRadius * pulseScale,
-                            center = Offset(x, y)
-                        )
-                        drawCircle(
-                            color = ColorRedAccent,
-                            radius = dotRadius * (1f + 0.15f * wave),
-                            center = Offset(x, y)
-                        )
-                    } else {
-                        val ambientAlpha = 0.12f + 0.10f * wave
-                        drawCircle(
-                            color = Color.White.copy(alpha = ambientAlpha),
-                            radius = dotRadius * 0.9f,
-                            center = Offset(x, y)
-                        )
-                    }
-                }
-            }
-        }
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_history),
+            contentDescription = null,
+            tint = if (isSnoozed) ColorRedAccent else ColorMuted,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = if (isSnoozed) "Snoozed" else "Ready",
+            fontSize = 14.sp,
+            color = if (isSnoozed) ColorRedAccent else ColorMuted
+        )
     }
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SnoozeWheelDrum(
+private fun SnoozeDurationDropdown(
     selectedValue: Int,
     values: List<Int>,
     onValueChange: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    label: String = "Value"
 ) {
-    val haptic = LocalHapticFeedback.current
-    val coroutineScope = rememberCoroutineScope()
-    val currentSelectedValue by rememberUpdatedState(selectedValue)
-    val currentOnValueChange by rememberUpdatedState(onValueChange)
-    val initialIndex = remember { values.indexOf(selectedValue).coerceAtLeast(0) }
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
-    val snapFlingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
-    val itemHeight = 44.dp
-    val itemHeightPx = with(LocalDensity.current) { itemHeight.toPx() }
-    var isProgrammaticScroll by remember { mutableStateOf(false) }
-
-    // Sync external changes (e.g. from preset buttons or slider) to listState
-    LaunchedEffect(selectedValue) {
-        val targetIndex = values.indexOf(selectedValue).coerceAtLeast(0)
-        if (listState.firstVisibleItemIndex != targetIndex) {
-            isProgrammaticScroll = true
-            try {
-                listState.animateScrollToItem(targetIndex)
-            } finally {
-                isProgrammaticScroll = false
-            }
-        }
-    }
-
-    // Emit value changes and haptic feedback when user scrolls directly to a new index
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.firstVisibleItemIndex }
-            .distinctUntilChanged()
-            .collect { index ->
-                if (!isProgrammaticScroll && index in values.indices) {
-                    val newValue = values[index]
-                    if (newValue != currentSelectedValue) {
-                        currentOnValueChange(newValue)
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
-                }
-            }
-    }
-
-    Box(
-        modifier = modifier
-            .width(84.dp)
-            .height(148.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xFF0F0F13))
-            .border(1.dp, ColorBorderSubtle, RoundedCornerShape(20.dp)),
-        contentAlignment = Alignment.TopCenter
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded }
     ) {
-        LazyColumn(
-            state = listState,
-            flingBehavior = snapFlingBehavior,
-            contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp),
-            modifier = Modifier.fillMaxSize()
+        OutlinedTextField(
+            value = String.format("%02d", selectedValue),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            modifier = modifier
+                .fillMaxWidth()
+                .menuAnchor(),
+            colors = OutlinedTextFieldDefaults.colors()
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
         ) {
-            itemsIndexed(values) { index, itemValue ->
-                val offsetPx = (index - listState.firstVisibleItemIndex) * itemHeightPx - listState.firstVisibleItemScrollOffset
-                val fraction = offsetPx / itemHeightPx
-
-                val scale = when {
-                    fraction < 0f -> 1.0f
-                    fraction <= 1f -> 1.0f - fraction * 0.286f
-                    fraction <= 2f -> 0.714f - (fraction - 1f) * 0.179f
-                    else -> 0.535f
-                }
-
-                val alpha = when {
-                    fraction < 0f -> (1.0f + fraction * 1.5f).coerceIn(0f, 1f)
-                    fraction <= 1f -> (1.0f - fraction * 0.75f).coerceIn(0.25f, 1f)
-                    fraction <= 2f -> (0.25f - (fraction - 1f) * 0.15f).coerceIn(0.10f, 0.25f)
-                    else -> (0.10f - (fraction - 2f) * 0.10f).coerceIn(0f, 0.10f)
-                }
-
-                val isSelected = fraction in -0.3f..0.3f
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(itemHeight)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            if (index != listState.firstVisibleItemIndex) {
-                                coroutineScope.launch {
-                                    onValueChange(itemValue)
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    isProgrammaticScroll = true
-                                    try {
-                                        listState.animateScrollToItem(index)
-                                    } finally {
-                                        isProgrammaticScroll = false
-                                    }
-                                }
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = String.format("%02d", itemValue),
-                        fontSize = 28.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                        color = Color.White,
-                        modifier = Modifier.graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            this.alpha = alpha
-                        }
-                    )
-                }
+            values.forEach { value ->
+                DropdownMenuItem(
+                    text = { Text(String.format("%02d", value)) },
+                    onClick = {
+                        onValueChange(value)
+                        expanded = false
+                    }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SnoozeClockDialIcon(
+private fun SnoozePresetIcon(
     isSelected: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Canvas(modifier = modifier.size(24.dp)) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val r = size.width * 0.38f
-        val dotR = 1.1.dp.toPx()
-        val color = if (isSelected) ColorRedAccent else Color(0x99FFFFFF)
-
-        // 12 hour ticks around the dial
-        for (i in 0 until 12) {
-            val angleRad = (i * 30.0 - 90.0) * (Math.PI / 180.0)
-            val dx = (center.x + r * Math.cos(angleRad)).toFloat()
-            val dy = (center.y + r * Math.sin(angleRad)).toFloat()
-            drawCircle(
-                color = color,
-                radius = dotR,
-                center = Offset(dx, dy)
-            )
-        }
-
-        // Pointer hand pointing to 12 o'clock
-        drawLine(
-            color = color,
-            start = center,
-            end = Offset(center.x, center.y - r * 0.70f),
-            strokeWidth = 1.3.dp.toPx(),
-            cap = StrokeCap.Round
-        )
-
-        // Center hub dot
-        drawCircle(
-            color = color,
-            radius = dotR * 1.3f,
-            center = center
-        )
-    }
-}
-
-@Composable
-private fun FlankingArcGauge(
-    isLeft: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.width(28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Canvas(modifier = Modifier.width(28.dp).height(148.dp)) {
-            val dotCount = 13
-            val dotR = 1.25.dp.toPx()
-            val w = size.width
-            val h = size.height
-
-            for (i in 0 until dotCount) {
-                val f = i.toFloat() / (dotCount - 1)
-                val y = dotR + f * (h - 2 * dotR)
-                val curve = Math.sin(f * Math.PI).toFloat()
-                val x = if (isLeft) {
-                    w * 0.85f - (curve * w * 0.65f)
-                } else {
-                    w * 0.15f + (curve * w * 0.65f)
-                }
-
-                val isActive = i == 6
-                val activeColor = if (isLeft) ColorRedAccent else Color(0xFF2ECC71)
-
-                if (isActive) {
-                    drawCircle(
-                        color = activeColor.copy(alpha = 0.35f),
-                        radius = dotR * 2.8f,
-                        center = Offset(x, y)
-                    )
-                    drawCircle(
-                        color = activeColor,
-                        radius = dotR * 1.8f,
-                        center = Offset(x, y)
-                    )
-                } else {
-                    drawCircle(
-                        color = Color(0x33FFFFFF),
-                        radius = dotR,
-                        center = Offset(x, y)
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = if (isLeft) "0H" else "24H",
-            fontSize = 8.5.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            color = ColorSubtle
-        )
-    }
+    Icon(
+        painter = painterResource(R.drawable.ic_history),
+        contentDescription = null,
+        tint = if (isSelected) ColorRedAccent else ColorMuted,
+        modifier = modifier.size(24.dp)
+    )
 }
 
 @Composable
@@ -2871,54 +2360,25 @@ private fun SnoozeActiveProgressTimer(
     modifier: Modifier = Modifier
 ) {
     val totalMs = (totalDurationMinutes * 60_000L).coerceAtLeast(1000L)
-    val initialRemMs = (snoozeUntilMs - System.currentTimeMillis()).coerceAtLeast(0L)
-    val initialFraction = (initialRemMs.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
-
-    val animatedFraction = remember(snoozeUntilMs) { Animatable(initialFraction) }
-
-    LaunchedEffect(snoozeUntilMs) {
-        val remMs = (snoozeUntilMs - System.currentTimeMillis()).coerceAtLeast(0L)
-        if (remMs > 0L) {
-            animatedFraction.animateTo(
-                targetValue = 0f,
-                animationSpec = tween(
-                    durationMillis = remMs.toInt().coerceAtLeast(1),
-                    easing = LinearEasing
-                )
-            )
-        } else {
-            animatedFraction.snapTo(0f)
-        }
-        onExpire()
-    }
-
     var remainingSeconds by remember(snoozeUntilMs) {
         mutableLongStateOf(((snoozeUntilMs - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L))
     }
 
     LaunchedEffect(snoozeUntilMs) {
         while (true) {
-            val rem = ((snoozeUntilMs - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
-            remainingSeconds = rem
-            if (rem <= 0L) break
-            val delayMs = ((snoozeUntilMs - System.currentTimeMillis()) % 1000L).coerceAtLeast(50L)
-            delay(delayMs)
+            val remaining = ((snoozeUntilMs - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+            remainingSeconds = remaining
+            if (remaining <= 0L) {
+                onExpire()
+                break
+            }
+            delay(1000L)
         }
     }
 
     val remMins = remainingSeconds / 60
     val remSecs = remainingSeconds % 60
-
-    val infiniteTransition = rememberInfiniteTransition(label = "TimerPulse")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(800, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "PulseAlpha"
-    )
+    val fraction = (remainingSeconds.toFloat() * 1000f / totalMs.toFloat()).coerceIn(0f, 1f)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -2929,84 +2389,21 @@ private fun SnoozeActiveProgressTimer(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(ColorRedAccent.copy(alpha = pulseAlpha))
-                )
-                Text(
-                    text = "SNOOZE ACTIVE",
-                    fontSize = 9.sp,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.Bold,
-                    color = ColorRedAccent,
-                    letterSpacing = 0.6.sp
-                )
-            }
-
             Text(
-                text = String.format("%02d:%02d REMAINING", remMins, remSecs),
-                fontSize = 10.sp,
-                fontFamily = FontFamily.Monospace,
+                text = "Snooze active",
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
-                letterSpacing = 0.5.sp
+                color = Color.White
+            )
+            Text(
+                text = String.format("%02d:%02d remaining", remMins, remSecs),
+                fontSize = 14.sp,
+                color = ColorMuted
             )
         }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(24.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val dotCount = 36
-                val dotR = 1.4.dp.toPx()
-                val cy = size.height / 2f
-                val currentProgress = animatedFraction.value * dotCount
-
-                for (i in 0 until dotCount) {
-                    val dotF = i.toFloat() / (dotCount - 1)
-                    val cx = dotF * size.width
-                    val diff = currentProgress - i
-
-                    when {
-                        diff >= 1f -> {
-                            drawCircle(
-                                color = ColorRedAccent,
-                                radius = dotR,
-                                center = Offset(cx, cy)
-                            )
-                        }
-                        diff > 0f -> {
-                            val leadingAlpha = diff.coerceIn(0f, 1f)
-                            drawCircle(
-                                color = ColorRedAccent.copy(alpha = leadingAlpha * pulseAlpha * 0.5f),
-                                radius = dotR * (1.5f + 1.5f * leadingAlpha),
-                                center = Offset(cx, cy)
-                            )
-                            drawCircle(
-                                color = Color.White.copy(alpha = leadingAlpha),
-                                radius = dotR * (0.9f + 0.6f * leadingAlpha),
-                                center = Offset(cx, cy)
-                            )
-                        }
-                        else -> {
-                            drawCircle(
-                                color = Color(0x30FFFFFF),
-                                radius = dotR * 0.9f,
-                                center = Offset(cx, cy)
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        LinearProgressIndicator(
+            progress = fraction,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

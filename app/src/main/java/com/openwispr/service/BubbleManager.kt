@@ -1,6 +1,5 @@
 package com.openwispr.service
 
-import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
@@ -9,7 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.*
-import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -26,7 +24,6 @@ import com.openwispr.data.GroqResult
 import com.openwispr.data.HistoryRepository
 import com.openwispr.data.SarvamRepository
 import com.openwispr.data.SettingsRepository
-import com.openwispr.ui.WaveformView
 import com.openwispr.util.Constants
 import com.openwispr.util.TextInjector
 import kotlinx.coroutines.*
@@ -48,7 +45,6 @@ class BubbleManager(
     private var params: WindowManager.LayoutParams? = null
     private var collapsedGroup: View? = null
     private var expandedGroup: View? = null
-    private var waveform: WaveformView? = null
     private var statusText: TextView? = null
     private var tickIcon: ImageView? = null
     private var tickLoader: ProgressBar? = null
@@ -57,9 +53,7 @@ class BubbleManager(
     private var actionGroup: View? = null
     private var actionTextView: TextView? = null
     private var actionDismissRunnable: Runnable? = null
-    private var snapAnimator: ValueAnimator? = null
     private var state: State = State.Idle
-    private var amplitudeRunnable: Runnable? = null
     private var timeoutRunnable: Runnable? = null
     private var isAttached = false
     private var isKeyboardOpen = false
@@ -175,8 +169,6 @@ class BubbleManager(
         if (state != State.Idle) return
         hideSnoozeTarget(immediate = true)
         if (!isAttached) return
-        snapAnimator?.cancel()
-        snapAnimator = null
         try { wm.removeView(bubbleView) } catch (_: Exception) {}
         isAttached = false
     }
@@ -192,11 +184,8 @@ class BubbleManager(
         handler.removeCallbacksAndMessages(null)
         scope.cancel()
         recorder.cancelAndDelete()
-        waveform?.setIdle()
         state = State.Idle
         service.stopListeningNotification()
-        snapAnimator?.cancel()
-        snapAnimator = null
         if (isAttached) try { wm.removeView(bubbleView) } catch (_: Exception) {}
         isAttached = false
     }
@@ -210,106 +199,80 @@ class BubbleManager(
             background = null
             clipToOutline = false
             elevation = 8f
-            alpha = (settings.bubbleOpacity.coerceIn(com.openwispr.util.Constants.MIN_BUBBLE_OPACITY, com.openwispr.util.Constants.MAX_BUBBLE_OPACITY) / 100f)
+            alpha = (settings.bubbleOpacity.coerceIn(
+                Constants.MIN_BUBBLE_OPACITY,
+                Constants.MAX_BUBBLE_OPACITY
+            ) / 100f)
         }
         val mic = ImageView(ctx).apply {
             setImageResource(R.drawable.ic_bubble)
-            scaleType = ImageView.ScaleType.CENTER_CROP
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
             layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
-            clipToOutline = true
-            elevation = 0f
+            background = ctx.getDrawable(R.drawable.bg_bubble_button)
+            contentDescription = "Start dictation"
         }
         val expanded = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER
             visibility = View.GONE
-            setPadding(dp(6), dp(6), dp(6), dp(6))
+            setPadding(dp(8), dp(6), dp(8), dp(6))
         }
         val close = ImageView(ctx).apply {
             setImageResource(R.drawable.ic_close)
             background = ctx.getDrawable(R.drawable.bg_bubble_button)
             setPadding(dp(7), dp(7), dp(7), dp(7))
-            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+            contentDescription = "Stop dictation"
             setOnClickListener { cancelRecording() }
         }
-        val wave = WaveformView(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(70), dp(26)).apply { setMargins(dp(4), 0, dp(4), 0) }
-        }
         val tickHolder = FrameLayout(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
             background = ctx.getDrawable(R.drawable.bg_bubble_button)
         }
         val tick = ImageView(ctx).apply {
             setImageResource(R.drawable.ic_tick)
             setPadding(dp(7), dp(7), dp(7), dp(7))
-            layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER)
-            isClickable = true
-            isFocusable = true
+            layoutParams = FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER)
+            contentDescription = "Finish dictation"
         }
         val tickSpin = ProgressBar(ctx, null, android.R.attr.progressBarStyleSmall).apply {
             isIndeterminate = true
             visibility = View.GONE
-            layoutParams = FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER)
-            indeterminateTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
-            indeterminateTintMode = android.graphics.PorterDuff.Mode.SRC_IN
-            isDuplicateParentStateEnabled = false
+            layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
         }
         tickHolder.addView(tick)
         tickHolder.addView(tickSpin)
-        tickHolder.isClickable = true
-        tickHolder.isFocusable = true
         val tickClick = View.OnClickListener {
-            if (state != State.Recording) return@OnClickListener
-            tick.visibility = View.GONE
-            tickSpin.visibility = View.VISIBLE
-            tickSpin.bringToFront()
-            tickSpin.invalidate()
-            tickHolder.isEnabled = false
-            tickHolder.isClickable = false
-            tickHolder.alpha = 0.9f
-            closeIcon?.let { it.isEnabled = false; it.alpha = 0.35f; it.isClickable = false }
-            tickHolder.invalidate()
-            try { bubbleView?.let { v -> wm.updateViewLayout(v, params) } } catch (_: Exception) {}
-            finishRecording()
+            if (state == State.Recording) finishRecording()
         }
         tick.setOnClickListener(tickClick)
         tickHolder.setOnClickListener(tickClick)
+        expanded.addView(close)
+        expanded.addView(tickHolder)
+
         val status = TextView(ctx).apply {
             text = ""
-            textSize = 10f
-            setTextColor(0xFF8E95A2.toInt())
-            typeface = android.graphics.Typeface.MONOSPACE
+            textSize = 14f
+            setTextColor(0xFFE8EAED.toInt())
+            typeface = android.graphics.Typeface.DEFAULT
             gravity = Gravity.CENTER
             visibility = View.GONE
-            setPadding(dp(8), dp(4), dp(8), 0)
+            setPadding(dp(12), dp(4), dp(12), dp(4))
         }
-        expanded.addView(close)
-        expanded.addView(wave)
-        expanded.addView(tickHolder)
 
         val action = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             visibility = View.GONE
-            setPadding(dp(12), dp(4), dp(12), dp(4))
-        }
-        val actionDot = View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply {
-                setMargins(0, 0, dp(6), 0)
-            }
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(0xFFFF2E2E.toInt())
-            }
+            setPadding(dp(12), dp(8), dp(12), dp(8))
         }
         val actionText = TextView(ctx).apply {
             text = "KEY REQUIRED • TAP FOR HELP"
-            textSize = 10.5f
-            setTextColor(0xFFFFFFFF.toInt())
-            typeface = android.graphics.Typeface.MONOSPACE
+            textSize = 13f
+            setTextColor(0xFFE8EAED.toInt())
+            typeface = android.graphics.Typeface.DEFAULT
             gravity = Gravity.CENTER
         }
-        action.addView(actionDot)
         action.addView(actionText)
         action.setOnClickListener {
             val providerName = sessionProvider.displayName
@@ -334,7 +297,6 @@ class BubbleManager(
         expandedGroup = expanded
         actionGroup = action
         actionTextView = actionText
-        waveform = wave
         tickIcon = tick
         tickLoader = tickSpin
         tickWrap = tickHolder
@@ -355,18 +317,14 @@ class BubbleManager(
             val p = params ?: return@OnTouchListener false
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    snapAnimator?.cancel()
-                    snapAnimator = null
                     initialX = p.x
                     initialY = p.y
                     initialTouchX = ev.rawX
                     initialTouchY = ev.rawY
-
                     val loc = IntArray(2)
                     bubbleView?.getLocationOnScreen(loc)
                     initialBubbleCenterX = loc[0] + (bubbleView?.width ?: p.width) / 2f
                     initialBubbleCenterY = loc[1] + (bubbleView?.height ?: p.height) / 2f
-
                     moved = false
                     isOverSnoozeTarget = false
                     true
@@ -374,9 +332,7 @@ class BubbleManager(
                 MotionEvent.ACTION_MOVE -> {
                     val deltaX = (ev.rawX - initialTouchX).toInt()
                     val deltaY = (ev.rawY - initialTouchY).toInt()
-                    if (!moved && (abs(deltaX) > touchSlop || abs(deltaY) > touchSlop)) {
-                        moved = true
-                    }
+                    if (!moved && (abs(deltaX) > touchSlop || abs(deltaY) > touchSlop)) moved = true
                     if (moved) {
                         val realW = getRealScreenWidth()
                         val realH = getRealScreenHeight()
@@ -395,20 +351,13 @@ class BubbleManager(
                                 }
                             }
                         }
-
                         val bubbleCenterX = initialBubbleCenterX + (nx - initialX)
                         val bubbleCenterY = initialBubbleCenterY + (ny - initialY)
-
-                        // Snooze gesture trigger: reveal and deflect joystick when dragging towards bottom
                         if (bubbleCenterY > realH * 0.40f) {
-                            if (!isSnoozeTargetAttached) {
-                                showSnoozeTarget()
-                            }
+                            if (!isSnoozeTargetAttached) showSnoozeTarget()
                             updateSnoozeTargetJoystick(bubbleCenterX, bubbleCenterY)
-                        } else {
-                            if (isSnoozeTargetAttached) {
-                                hideSnoozeTarget()
-                            }
+                        } else if (isSnoozeTargetAttached) {
+                            hideSnoozeTarget()
                         }
                     }
                     true
@@ -423,23 +372,15 @@ class BubbleManager(
                         val realW = getRealScreenWidth()
                         val margin = dp(8)
                         val mid = realW / 2
-                        val targetX = if (p.x + p.width / 2 < mid) margin else realW - p.width - margin
-                        val startX = p.x
-                        if (startX != targetX) {
-                            snapAnimator = ValueAnimator.ofInt(startX, targetX).apply {
-                                duration = 180
-                                interpolator = DecelerateInterpolator()
-                                addUpdateListener { a ->
-                                    p.x = a.animatedValue as Int
-                                    try { wm.updateViewLayout(bubbleView, p) } catch (_: Exception) {}
-                                }
-                            }
-                            snapAnimator?.start()
+                        p.x = if (p.x + p.width / 2 < mid) margin else realW - p.width - margin
+                        if (isAttached) {
+                            try { wm.updateViewLayout(bubbleView, p) } catch (_: Exception) {}
                         }
+                    } else if (actionGroup?.visibility == View.VISIBLE) {
+                        actionGroup?.performClick()
                     } else {
-                        // Let the clicked view own the action. This also supports
-                        // accessibility clicks and avoids a parent/child double tap.
-                        view.performClick()
+                        // A normal tap always means dictate; never open an activity here.
+                        startRecording()
                     }
                     true
                 }
@@ -459,17 +400,14 @@ class BubbleManager(
         outer.setOnClickListener { startRecording() }
         mic.isClickable = true
         mic.isFocusable = true
-        mic.contentDescription = "Start dictation"
         mic.setOnClickListener { startRecording() }
-        // The microphone is a child of the overlay. Giving it the same handler
-        // prevents child touch dispatch from swallowing the collapsed bubble tap.
+        // Share the drag recognizer with the microphone child as well as its parent.
         mic.setOnTouchListener(touchListener)
         bubbleView = outer
 
         val dm = service.resources.displayMetrics
         val defaultX = (dm.widthPixels - sizePx - dp(8)).coerceAtLeast(0)
         val defaultY = (dm.heightPixels / 2 - sizePx / 2).coerceAtLeast(dp(24))
-
         params = WindowManager.LayoutParams(
             sizePx, sizePx,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -486,60 +424,51 @@ class BubbleManager(
 
     private fun applyDynamicSizes(bubbleDp: Int) {
         val h = dp(bubbleDp)
-        val btnSize = (h * 0.72f).toInt().coerceAtLeast(dp(28))
-        val btnPadding = (btnSize * 0.20f).toInt().coerceAtLeast(dp(4))
-        val padH = (h * 0.12f).toInt().coerceAtLeast(dp(4))
-        val padV = (h * 0.10f).toInt().coerceAtLeast(dp(3))
-        val waveMargin = (h * 0.08f).toInt().coerceAtLeast(dp(3))
-        val waveW = (h * 1.40f).toInt().coerceAtLeast(dp(54))
-        val waveH = (h * 0.54f).toInt().coerceAtLeast(dp(20))
-        val spinSize = (btnSize * 0.50f).toInt().coerceAtLeast(dp(14))
-
-        expandedGroup?.setPadding(padH, padV, padH, padV)
-
+        val buttonSize = (h * 0.72f).toInt().coerceAtLeast(dp(32))
+        val buttonPadding = (buttonSize * 0.20f).toInt().coerceAtLeast(dp(4))
         closeIcon?.apply {
-            layoutParams = LinearLayout.LayoutParams(btnSize, btnSize)
-            setPadding(btnPadding, btnPadding, btnPadding, btnPadding)
+            layoutParams = LinearLayout.LayoutParams(buttonSize, buttonSize)
+            setPadding(buttonPadding, buttonPadding, buttonPadding, buttonPadding)
         }
-
-        waveform?.apply {
-            layoutParams = LinearLayout.LayoutParams(waveW, waveH).apply {
-                setMargins(waveMargin, 0, waveMargin, 0)
-            }
-        }
-
-        tickWrap?.layoutParams = LinearLayout.LayoutParams(btnSize, btnSize)
+        tickWrap?.layoutParams = LinearLayout.LayoutParams(buttonSize, buttonSize)
         tickIcon?.apply {
-            layoutParams = FrameLayout.LayoutParams(btnSize, btnSize, Gravity.CENTER)
-            setPadding(btnPadding, btnPadding, btnPadding, btnPadding)
+            layoutParams = FrameLayout.LayoutParams(buttonSize, buttonSize, Gravity.CENTER)
+            setPadding(buttonPadding, buttonPadding, buttonPadding, buttonPadding)
         }
-        tickLoader?.layoutParams = FrameLayout.LayoutParams(spinSize, spinSize, Gravity.CENTER)
+        tickLoader?.layoutParams = FrameLayout.LayoutParams(
+            (buttonSize * 0.50f).toInt().coerceAtLeast(dp(16)),
+            (buttonSize * 0.50f).toInt().coerceAtLeast(dp(16)),
+            Gravity.CENTER
+        )
     }
 
     private fun showCollapsedInternal() {
         actionDismissRunnable?.let { handler.removeCallbacks(it) }
+        actionDismissRunnable = null
         collapsedGroup?.visibility = View.VISIBLE
         expandedGroup?.visibility = View.GONE
         actionGroup?.visibility = View.GONE
         statusText?.visibility = View.GONE
         bubbleView?.background = null
         tickIcon?.apply { visibility = View.VISIBLE; alpha = 1f; isEnabled = true; isClickable = true }
-        tickLoader?.apply { visibility = View.GONE; clearAnimation() }
+        tickLoader?.apply { visibility = View.GONE }
         tickWrap?.apply { isEnabled = true; alpha = 1f; isClickable = true }
         closeIcon?.apply { isEnabled = true; alpha = 1f; isClickable = true }
         val bubbleDp = settings.bubbleDp.coerceIn(Constants.MIN_BUBBLE_DP, Constants.MAX_BUBBLE_DP)
         val sizePx = dp(bubbleDp)
         applyDynamicSizes(bubbleDp)
         collapsedGroup?.layoutParams = LinearLayout.LayoutParams(sizePx, sizePx)
-        val dm = service.resources.displayMetrics
         params?.let { p ->
             p.width = sizePx
             p.height = sizePx
-            p.x = p.x.coerceIn(0, (dm.widthPixels - sizePx).coerceAtLeast(0))
+            p.x = p.x.coerceIn(0, (service.resources.displayMetrics.widthPixels - sizePx).coerceAtLeast(0))
             if (isAttached) try { wm.updateViewLayout(bubbleView, p) } catch (_: Exception) {}
         }
         (bubbleView as? ViewGroup)?.getChildAt(0)?.background = null
-        bubbleView?.alpha = (settings.bubbleOpacity.coerceIn(Constants.MIN_BUBBLE_OPACITY, Constants.MAX_BUBBLE_OPACITY) / 100f)
+        bubbleView?.alpha = (settings.bubbleOpacity.coerceIn(
+            Constants.MIN_BUBBLE_OPACITY,
+            Constants.MAX_BUBBLE_OPACITY
+        ) / 100f)
     }
 
     private fun expand() {
@@ -547,93 +476,57 @@ class BubbleManager(
         val p = params ?: return
         val bubbleDp = settings.bubbleDp.coerceIn(Constants.MIN_BUBBLE_DP, Constants.MAX_BUBBLE_DP)
         applyDynamicSizes(bubbleDp)
-
-        val targetH = dp(bubbleDp)
-        val padH = (targetH * 0.12f).toInt().coerceAtLeast(dp(4))
-        val btnSize = (targetH * 0.72f).toInt().coerceAtLeast(dp(28))
-        val waveMargin = (targetH * 0.08f).toInt().coerceAtLeast(dp(3))
-        val waveW = (targetH * 1.40f).toInt().coerceAtLeast(dp(54))
-        val targetW = padH * 2 + btnSize * 2 + waveMargin * 2 + waveW
-
-        val startW = p.width
-        val startH = p.height
-        val startX = p.x
-        val dm = service.resources.displayMetrics
-        val targetX = if (startX + targetW > dm.widthPixels - dp(8)) {
-            (dm.widthPixels - targetW - dp(8)).coerceAtLeast(0)
-        } else startX
-
-        val anim = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 240
-            interpolator = DecelerateInterpolator()
-            addUpdateListener {
-                val f = it.animatedValue as Float
-                p.width = (startW + (targetW - startW) * f).toInt()
-                p.height = (startH + (targetH - startH) * f).toInt()
-                p.x = (startX + (targetX - startX) * f).toInt()
-                try { wm.updateViewLayout(bubbleView, p) } catch (_: Exception) {}
-            }
-        }
-        anim.start()
+        val targetW = dp(220).coerceAtMost((getRealScreenWidth() - dp(16)).coerceAtLeast(dp(120)))
+        p.width = targetW
+        p.height = dp(bubbleDp + 28)
+        p.x = p.x.coerceIn(0, (getRealScreenWidth() - targetW).coerceAtLeast(0))
+        if (isAttached) try { wm.updateViewLayout(bubbleView, p) } catch (_: Exception) {}
         collapsedGroup?.visibility = View.GONE
         expandedGroup?.visibility = View.VISIBLE
+        expandedGroup?.layoutParams = LinearLayout.LayoutParams(targetW - dp(16), dp(bubbleDp))
         actionGroup?.visibility = View.GONE
-        val bg = (service.getDrawable(R.drawable.bg_expanded)?.mutate() as? GradientDrawable)
-        bg?.cornerRadius = targetH / 2f
-        (bubbleView as? ViewGroup)?.getChildAt(0)?.background = bg
+        statusText?.text = "Recording…"
+        statusText?.visibility = View.VISIBLE
+        val background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(18).toFloat()
+            setColor(0xFF2A2A2A.toInt())
+            setStroke(dp(1), 0xFF3C4043.toInt())
+        }
+        (bubbleView as? ViewGroup)?.getChildAt(0)?.background = background
     }
 
     private fun showKeyMissingActionBubble() {
         val p = params ?: return
         actionDismissRunnable?.let { handler.removeCallbacks(it) }
-        try {
-            bubbleView?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
-        } catch (_: Exception) {}
+        bubbleView?.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         val providerName = sessionProvider.displayName
-        actionTextView?.text = "${providerName.uppercase()} KEY REQUIRED • TAP FOR HELP"
+        actionTextView?.text = "${providerName} key required • tap for help"
         Toast.makeText(
             service,
             "OpenWispr: $providerName API key required. Open the app to add it.",
             Toast.LENGTH_LONG
         ).show()
 
-        val bubbleDp = settings.bubbleDp.coerceIn(Constants.MIN_BUBBLE_DP, Constants.MAX_BUBBLE_DP)
-        val targetH = dp(bubbleDp)
-        val targetW = dp(190).coerceAtMost((service.resources.displayMetrics.widthPixels * 0.85f).toInt())
-
-        val startW = p.width
-        val startH = p.height
-        val startX = p.x
-        val dm = service.resources.displayMetrics
-        val targetX = if (startX + targetW > dm.widthPixels - dp(8)) {
-            (dm.widthPixels - targetW - dp(8)).coerceAtLeast(0)
-        } else startX
-
-        val anim = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 180
-            interpolator = DecelerateInterpolator()
-            addUpdateListener {
-                val f = it.animatedValue as Float
-                p.width = (startW + (targetW - startW) * f).toInt()
-                p.height = (startH + (targetH - startH) * f).toInt()
-                p.x = (startX + (targetX - startX) * f).toInt()
-                try { wm.updateViewLayout(bubbleView, p) } catch (_: Exception) {}
-            }
-        }
-        anim.start()
-
+        val targetW = dp(240).coerceAtMost((getRealScreenWidth() - dp(16)).coerceAtLeast(dp(160)))
+        p.width = targetW
+        p.height = dp(56)
+        p.x = p.x.coerceIn(0, (getRealScreenWidth() - targetW).coerceAtLeast(0))
+        if (isAttached) try { wm.updateViewLayout(bubbleView, p) } catch (_: Exception) {}
         collapsedGroup?.visibility = View.GONE
         expandedGroup?.visibility = View.GONE
         actionGroup?.visibility = View.VISIBLE
-        val bg = (service.getDrawable(R.drawable.bg_expanded)?.mutate() as? GradientDrawable)
-        bg?.cornerRadius = targetH / 2f
-        bg?.setStroke(dp(1), 0x99FF2E2E.toInt())
-        (bubbleView as? ViewGroup)?.getChildAt(0)?.background = bg
-
+        actionGroup?.layoutParams = LinearLayout.LayoutParams(targetW - dp(16), dp(48))
+        statusText?.visibility = View.GONE
+        val background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(14).toFloat()
+            setColor(0xFF2A2A2A.toInt())
+            setStroke(dp(1), 0xFF8AB4F8.toInt())
+        }
+        (bubbleView as? ViewGroup)?.getChildAt(0)?.background = background
         actionDismissRunnable = Runnable {
-            if (state == State.Idle) {
-                showCollapsedInternal()
-            }
+            if (state == State.Idle) showCollapsedInternal()
         }
         handler.postDelayed(actionDismissRunnable!!, 2200L)
     }
@@ -674,7 +567,6 @@ class BubbleManager(
         initialAppPackage = service.getForegroundAppPackage() ?: "unknown"
         state = State.Recording
         expand()
-        startAmplitudeLoop()
         val maxDurationSec = if (sessionProvider == AiProvider.SARVAM) {
             // Leave encoding/timeout margin below Sarvam's 30-second REST ceiling.
             minOf(settings.maxSec, Constants.SARVAM_MAX_REST_SEC - 1)
@@ -693,26 +585,10 @@ class BubbleManager(
         service.startListeningNotification()
     }
 
-    private fun startAmplitudeLoop() {
-        amplitudeRunnable = object : Runnable {
-            override fun run() {
-                if (state != State.Recording) return
-                val amp = recorder.getMaxAmplitude()
-                val cleanAmp = (amp - 200).coerceAtLeast(0)
-                val linear = (cleanAmp / 7500f).coerceIn(0f, 1f)
-                val perceptualLevel = kotlin.math.sqrt(linear.toDouble()).toFloat()
-                waveform?.setLevel(perceptualLevel)
-                handler.postDelayed(this, 50)
-            }
-        }
-        handler.post(amplitudeRunnable!!)
-    }
-
     private fun cancelRecording() {
         // This handler is private to BubbleManager; clear delayed completion/UI callbacks too.
         handler.removeCallbacksAndMessages(null)
         recorder.cancelAndDelete()
-        waveform?.setIdle()
         state = State.Idle
         service.stopListeningNotification()
         hide()
@@ -726,7 +602,6 @@ class BubbleManager(
         // Prevent an old processing completion from hiding or stopping a newer session.
         handler.removeCallbacksAndMessages(null)
         recorder.cancelAndDelete()
-        waveform?.setIdle()
         state = State.Idle
         service.stopListeningNotification()
         hide()
@@ -736,7 +611,6 @@ class BubbleManager(
         if (state != State.Recording) return
         state = State.Processing
         timeoutRunnable?.let { handler.removeCallbacks(it) }
-        amplitudeRunnable?.let { handler.removeCallbacks(it) }
         tickIcon?.visibility = View.GONE
         tickLoader?.apply {
             visibility = View.VISIBLE
@@ -749,7 +623,6 @@ class BubbleManager(
         closeIcon?.apply { isEnabled = false; alpha = 0.35f; isClickable = false }
         try { bubbleView?.let { v -> params?.let { p -> wm.updateViewLayout(v, p) } } } catch (_: Exception) {}
         val file = recorder.stop()
-        waveform?.setIdle()
         statusText?.apply { text = "Transcribing..."; visibility = View.VISIBLE }
         if (file == null || !file.exists() || file.length() < 800) {
             android.util.Log.w("OpenWispr:Bubble", "Audio recording empty or too small (${file?.length() ?: 0} bytes)")
@@ -902,40 +775,32 @@ class BubbleManager(
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(0x33101014.toInt())
-                setStroke(dp(1.5f).coerceAtLeast(1), 0x66FFFFFF.toInt())
+                setStroke(dp(2).coerceAtLeast(1), 0x66FFFFFF.toInt())
             }
         }
-
-        val puckSize = dp(44)
         val puck = FrameLayout(ctx).apply {
-            layoutParams = FrameLayout.LayoutParams(puckSize, puckSize, Gravity.CENTER)
+            layoutParams = FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(0xFF16171D.toInt())
-                setStroke(dp(1), 0x33FFFFFF.toInt())
+                setColor(0xFF2A2A2A.toInt())
             }
         }
-
         val icon = ImageView(ctx).apply {
             setImageResource(R.drawable.ic_snooze)
             imageTintList = android.content.res.ColorStateList.valueOf(0xFFFFFFFF.toInt())
-            layoutParams = FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
+            layoutParams = FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER)
+            contentDescription = "Drop here to snooze"
         }
         puck.addView(icon)
         outer.addView(puck)
-
         val root = FrameLayout(ctx).apply {
             layoutParams = FrameLayout.LayoutParams(containerSize, containerSize)
-            alpha = 0f
-            scaleX = 0.85f
-            scaleY = 0.85f
             addView(outer)
         }
 
         snoozeOuterRing = outer
         snoozeInnerPuck = puck
         snoozeTargetView = root
-
         snoozeParams = WindowManager.LayoutParams(
             containerSize, containerSize,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -951,36 +816,23 @@ class BubbleManager(
     }
 
     private fun showSnoozeTarget() {
-        if (snoozeTargetView == null) {
-            createSnoozeTargetView()
-        }
+        if (snoozeTargetView == null) createSnoozeTargetView()
         val target = snoozeTargetView ?: return
-        val p = snoozeParams ?: return
-
-        isOverSnoozeTarget = false
-        target.scaleX = 0.85f
-        target.scaleY = 0.85f
-        target.alpha = 0f
-
         if (!isSnoozeTargetAttached) {
             try {
-                wm.addView(target, p)
+                wm.addView(target, snoozeParams)
                 isSnoozeTargetAttached = true
             } catch (_: Exception) {}
         }
-        target.animate()
-            .alpha(1f)
-            .scaleX(1.0f)
-            .scaleY(1.0f)
-            .setDuration(180)
-            .start()
+        target.alpha = 1f
+        target.scaleX = 1f
+        target.scaleY = 1f
     }
 
     private fun updateSnoozeTargetJoystick(bubbleCenterX: Float, bubbleCenterY: Float) {
         val containerSize = dp(88)
         val realH = getRealScreenHeight()
         val realW = getRealScreenWidth()
-
         var snoozeCenterX = realW / 2f
         var snoozeCenterY = realH - dp(76) - (containerSize / 2f)
 
@@ -998,170 +850,68 @@ class BubbleManager(
         val dx = bubbleCenterX - snoozeCenterX
         val dy = bubbleCenterY - snoozeCenterY
         val distance = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
-
-        // Joystick throw deflection towards bubble
-        val maxThrow = dp(14).toFloat()
-        if (distance > 0f) {
-            val pull = (distance / dp(180)).coerceIn(0f, 1f) * maxThrow
-            val offsetX = (dx / distance) * pull
-            val offsetY = (dy / distance) * pull
-            snoozeInnerPuck?.translationX = offsetX
-            snoozeInnerPuck?.translationY = offsetY
-        } else {
-            snoozeInnerPuck?.translationX = 0f
-            snoozeInnerPuck?.translationY = 0f
-        }
-
-        // Hit zone: turns red ONLY when bubble icon is directly on top of the circle snooze bubble
-        val hitRadius = dp(26).toFloat()
-        val isHit = distance <= hitRadius
+        val isHit = distance <= dp(32).toFloat()
         if (isHit != isOverSnoozeTarget) {
             isOverSnoozeTarget = isHit
-            if (isHit) {
-                snoozeOuterRing?.animate()
-                    ?.scaleX(1.26f)
-                    ?.scaleY(1.26f)
-                    ?.setDuration(120)
-                    ?.start()
-                (snoozeOuterRing?.background as? GradientDrawable)?.apply {
-                    setStroke(dp(2), 0xFFFF2E2E.toInt())
-                    setColor(0x55FF2E2E.toInt())
-                }
-                bubbleView?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            } else {
-                snoozeOuterRing?.animate()
-                    ?.scaleX(1.0f)
-                    ?.scaleY(1.0f)
-                    ?.setDuration(120)
-                    ?.start()
-                (snoozeOuterRing?.background as? GradientDrawable)?.apply {
-                    setStroke(dp(1.5f).coerceAtLeast(1), 0x66FFFFFF.toInt())
+            (snoozeOuterRing?.background as? GradientDrawable)?.apply {
+                if (isHit) {
+                    setStroke(dp(2).coerceAtLeast(1), 0xFF8AB4F8.toInt())
+                    setColor(0x558AB4F8.toInt())
+                } else {
+                    setStroke(dp(2).coerceAtLeast(1), 0x66FFFFFF.toInt())
                     setColor(0x33101014.toInt())
                 }
             }
+            if (isHit) bubbleView?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }
     }
 
     private fun hideSnoozeTarget(immediate: Boolean = false) {
         val target = snoozeTargetView ?: return
         isOverSnoozeTarget = false
-        snoozeInnerPuck?.translationX = 0f
-        snoozeInnerPuck?.translationY = 0f
-        (snoozeOuterRing?.background as? GradientDrawable)?.apply {
-            setStroke(dp(1.5f).coerceAtLeast(1), 0x66FFFFFF.toInt())
-            setColor(0x33101014.toInt())
-        }
-        snoozeOuterRing?.scaleX = 1.0f
-        snoozeOuterRing?.scaleY = 1.0f
-
         if (!isSnoozeTargetAttached) return
-
-        if (immediate) {
-            try { wm.removeView(target) } catch (_: Exception) {}
-            isSnoozeTargetAttached = false
-        } else {
-            target.animate()
-                .alpha(0f)
-                .scaleX(0.85f)
-                .scaleY(0.85f)
-                .setDuration(150)
-                .withEndAction {
-                    if (isSnoozeTargetAttached) {
-                        try { wm.removeView(target) } catch (_: Exception) {}
-                        isSnoozeTargetAttached = false
-                    }
-                }
-                .start()
-        }
+        try { wm.removeView(target) } catch (_: Exception) {}
+        isSnoozeTargetAttached = false
     }
 
     private fun buildToastCard(title: String, subtitle: String): View {
         val ctx = service
         val card = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(14).toFloat()
-                setColor(0xFF16171D.toInt())
-                setStroke(dp(1), 0xFF2A2D3A.toInt())
+                cornerRadius = dp(12).toFloat()
+                setColor(0xFF2A2A2A.toInt())
+                setStroke(dp(1), 0xFF3C4043.toInt())
             }
-            elevation = 12f
-            setPadding(dp(12), dp(10), dp(16), dp(10))
+            elevation = 8f
+            setPadding(dp(16), dp(12), dp(16), dp(12))
         }
-
-        // Circular badge with 4 vertical waveform bars matching 4.png
-        val badge = FrameLayout(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(0xFF0C0D11.toInt())
-                setStroke(dp(1), 0xFF262833.toInt())
-            }
-        }
-
-        val bars = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
-        }
-        val barHeights = listOf(7, 13, 17, 9)
-        barHeights.forEach { h ->
-            val bar = View(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(2), dp(h)).apply {
-                    setMargins(dp(1), 0, dp(1), 0)
-                }
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = dp(1).toFloat()
-                    setColor(0xFFFFFFFF.toInt())
-                }
-            }
-            bars.addView(bar)
-        }
-        badge.addView(bars)
-        card.addView(badge)
-
-        val spacer = View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(10), dp(1))
-        }
-        card.addView(spacer)
-
-        val textCol = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-
         val titleView = TextView(ctx).apply {
             text = title
-            textSize = 12.5f
-            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 14f
+            setTextColor(0xFFE8EAED.toInt())
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            maxLines = 1
+            maxLines = 2
         }
-
         val subView = TextView(ctx).apply {
             text = subtitle
-            textSize = 10.5f
-            setTextColor(0xFF8E95A2.toInt())
-            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
-            maxLines = 1
+            textSize = 12f
+            setTextColor(0xFF9AA0A6.toInt())
+            typeface = android.graphics.Typeface.DEFAULT
+            maxLines = 2
         }
-
-        textCol.addView(titleView)
-        textCol.addView(subView)
-        card.addView(textCol)
-
+        card.addView(titleView)
+        card.addView(subView)
         return card
     }
 
     fun showToast(title: String, subtitle: String, durationMs: Long = 3000L) {
         toastDismissRunnable?.let { handler.removeCallbacks(it) }
         toastView?.let { try { wm.removeView(it) } catch (_: Exception) {} }
-
         val toast = buildToastCard(title, subtitle)
         toastView = toast
-
         val p = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -1175,29 +925,13 @@ class BubbleManager(
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             y = dp(48)
         }
-
         try {
             wm.addView(toast, p)
         } catch (_: Exception) { return }
-
-        toast.alpha = 0f
-        toast.translationY = dp(16).toFloat()
-        toast.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setDuration(220)
-            .start()
-
+        toast.alpha = 1f
         val dismiss = Runnable {
-            toast.animate()
-                .alpha(0f)
-                .translationY(dp(16).toFloat())
-                .setDuration(240)
-                .withEndAction {
-                    try { wm.removeView(toast) } catch (_: Exception) {}
-                    if (toastView == toast) toastView = null
-                }
-                .start()
+            try { wm.removeView(toast) } catch (_: Exception) {}
+            if (toastView == toast) toastView = null
         }
         toastDismissRunnable = dismiss
         handler.postDelayed(dismiss, durationMs)

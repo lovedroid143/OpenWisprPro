@@ -39,56 +39,33 @@ class SettingsAndSecurityTest {
     }
 
     @Test
-    fun testNoGreenColorInSettingsScreenSource() {
+    fun testSettingsScreenUsesPlainControlsAndPreservesActions() {
         val settingsFile = java.io.File("src/main/java/com/openwispr/ui/SettingsScreen.kt")
         if (settingsFile.exists()) {
             val content = settingsFile.readText()
-            assertTrue("SettingsScreen must not contain ColorGreenAccent", !content.contains("ColorGreenAccent"))
-            assertTrue("SettingsScreen must not contain 0xFF00C853", !content.contains("0xFF00C853"))
-            assertTrue("SettingsScreen must not contain 0xFF00E676", !content.contains("0xFF00E676"))
-            assertTrue("SettingsScreen must not contain Color.Green", !content.contains("Color.Green"))
-
-            // Verify requested tag removals
-            assertTrue("SettingsScreen must not contain SYS_OPTIMAL", !content.contains("SYS_OPTIMAL"))
-            assertTrue("SettingsScreen must not contain API_AUTH", !content.contains("API_AUTH"))
-            assertTrue("SettingsScreen must not contain neural_pipe", !content.contains("neural_pipe"))
-            assertTrue("SettingsScreen must not contain calibration", !content.contains("calibration"))
-            assertTrue("SettingsScreen must not contain diagnostics", !content.contains("diagnostics"))
-
-            // Verify Section 5 (Custom endpoint) removal
-            assertTrue("SettingsScreen must not contain ADVANCED ENDPOINTS", !content.contains("ADVANCED ENDPOINTS"))
-            assertTrue("SettingsScreen must not contain HIDE CUSTOM ENDPOINT", !content.contains("HIDE CUSTOM ENDPOINT"))
-
-            // Verify breadcrumb path footers removed from settings cards
-            assertTrue("SettingsScreen must not contain breadcrumb footer line", !content.contains("Settings > Hardware & Permissions"))
-            assertTrue("SettingsScreen must not contain breadcrumb footer line", !content.contains("Settings > Cloud Credentials"))
-
-            // Verify fixed 160dp Nothing OS calibration workbench stage
-            assertTrue("SettingsScreen must contain 160.dp fixed stage for bubble", content.contains(".height(160.dp)"))
-
-            // Verify multi-section architecture & non-overlapping headers
+            assertTrue("SettingsScreen must not use dot-matrix text", !content.contains("DotMatrixText"))
+            assertTrue("SettingsScreen must not use looping animations", !content.contains("rememberInfiniteTransition"))
+            assertTrue("SettingsScreen must not use animated reveals", !content.contains("AnimatedVisibility"))
+            assertTrue("SettingsScreen must use standard sliders", content.contains("StandardSlider"))
             assertTrue("SettingsScreen must contain SettingsSection", content.contains("enum class SettingsSection"))
             assertTrue("SettingsScreen must contain SettingsSearchBar", content.contains("SettingsSearchBar"))
-            assertTrue("SettingsScreen must contain TactileNothingSlider", content.contains("TactileNothingSlider"))
-            assertTrue("SettingsSubPageHeader must not show duplicate section tag on title", !content.contains("// \$sectionIndex"))
-
-            // Verify Strategic UX Optimizations
             assertTrue("SettingsScreen must contain unified AiCloudEngines section", content.contains("AiCloudEngines"))
             assertTrue("SettingsScreen must contain PASTE button", content.contains("\"PASTE\""))
             assertTrue("SettingsScreen must contain TEST LATENCY button", content.contains("TEST LATENCY"))
-            assertTrue("SettingsScreen must display latency telemetry", content.contains("ms)"))
+            assertTrue("SettingsScreen must display validation latency", content.contains("ms)"))
             assertTrue("SettingsScreen must eliminate manual save button", !content.contains("SAVE API KEY"))
             assertTrue("SettingsScreen must contain SIZE PRESETS", content.contains("SIZE PRESETS"))
             assertTrue("SettingsScreen must contain COMPACT preset", content.contains("\"COMPACT\""))
             assertTrue("SettingsScreen must contain BALANCED preset", content.contains("\"BALANCED\""))
             assertTrue("SettingsScreen must contain LARGE preset", content.contains("\"LARGE\""))
-            assertTrue("SettingsScreen must trigger haptic feedback", content.contains("HapticFeedbackType.TextHandleMove"))
+            assertTrue("SettingsScreen must retain haptic feedback", content.contains("HapticFeedbackType.TextHandleMove"))
         }
 
         val historyFile = java.io.File("src/main/java/com/openwispr/ui/HistoryScreen.kt")
         if (historyFile.exists()) {
-            val hContent = historyFile.readText()
-            assertTrue("HistoryScreen must have safe padding to prevent header overlap", hContent.contains("padding(horizontal = 72.dp)"))
+            val content = historyFile.readText()
+            assertTrue("HistoryScreen must provide drawer navigation", content.contains("onOpenDrawer()"))
+            assertTrue("HistoryScreen must use readable text", !content.contains("DotMatrixText"))
         }
     }
 
@@ -109,18 +86,6 @@ class SettingsAndSecurityTest {
         assertEquals(100, com.openwispr.util.Constants.DEFAULT_BUBBLE_OPACITY)
         assertEquals(20, com.openwispr.util.Constants.MIN_BUBBLE_OPACITY)
         assertEquals(100, com.openwispr.util.Constants.MAX_BUBBLE_OPACITY)
-    }
-
-    @Test
-    fun testDotMatrixAnimationPatterns() {
-        val patterns = com.openwispr.ui.DotAnimationPattern.values()
-        assertTrue(patterns.size >= 5)
-        assertTrue(patterns.contains(com.openwispr.ui.DotAnimationPattern.SequentialFill))
-        assertTrue(patterns.contains(com.openwispr.ui.DotAnimationPattern.CascadeLighting))
-        assertTrue(patterns.contains(com.openwispr.ui.DotAnimationPattern.BreathingPulse))
-        assertTrue(patterns.contains(com.openwispr.ui.DotAnimationPattern.PingPongScanner))
-        assertTrue(patterns.contains(com.openwispr.ui.DotAnimationPattern.CenterOutRipple))
-        assertTrue(patterns.contains(com.openwispr.ui.DotAnimationPattern.MatrixShimmer))
     }
 
     @Test
@@ -218,15 +183,15 @@ class SettingsAndSecurityTest {
     }
 
     @Test
-    fun testSlidingPromptInspectionStructure() {
+    fun testPromptInspectionStructure() {
         val personaFile = java.io.File("src/main/java/com/openwispr/ui/PersonaScreen.kt")
         val content = if (personaFile.exists()) personaFile.readText() else java.io.File("app/src/main/java/com/openwispr/ui/PersonaScreen.kt").readText()
 
         assertTrue("PersonaScreen must contain PromptInspectionNote", content.contains("PromptInspectionNote"))
         assertTrue("PersonaScreen must contain expandedPromptMode", content.contains("expandedPromptMode"))
-        assertTrue("PersonaScreen must support animated vertical slide", content.contains("expandVertically") && content.contains("shrinkVertically"))
+        assertTrue("PersonaScreen must show prompt details without animation", content.contains("if (isExpanded)"))
         assertTrue("PersonaScreen must contain PROMPT DIRECTIVE header", content.contains("// PROMPT DIRECTIVE"))
-        assertTrue("PersonaScreen must enforce singleLine and no softWrap on spec badges", content.contains("softWrap = false") && content.contains("maxLines = 1"))
+        assertTrue("PersonaScreen must keep prompt text readable", content.contains("softWrap = false") && content.contains("maxLines = 1"))
         assertTrue("PersonaScreen must not contain breaking STYLE badge", !content.contains("STYLE: POLISHED"))
         assertTrue("PersonaScreen must not contain green dot in prompt directive", !content.contains("0xFF00E676"))
     }
@@ -290,7 +255,8 @@ class SettingsAndSecurityTest {
         val content = bubbleFile.readText()
         assertTrue("Microphone must own a click action", content.contains("mic.setOnClickListener { startRecording() }"))
         assertTrue("Microphone must share drag handling", content.contains("mic.setOnTouchListener(touchListener)"))
-        assertTrue("Tap must dispatch to the clicked view", content.contains("view.performClick()"))
+        assertTrue("Normal tap must start dictation directly", content.contains("startRecording()"))
+        assertTrue("Tap handling must not delegate to an activity launch", !content.contains("view.performClick()"))
         assertTrue("Bubble taps must not launch MainActivity", !content.contains("MainActivity"))
         assertTrue("Bubble taps must not open Settings automatically", !content.contains("openSettings"))
         assertTrue("Overlay attachment must have a diagnostic path", content.contains("private fun attachBubble()"))
@@ -540,55 +506,27 @@ class SettingsAndSecurityTest {
         assertTrue("SettingsRepository must default to single off",
             settingsContent.contains("listOf(\"off\")"))
 
-        // 2. Verify TranslationScreen.kt layout integrity
+        // 2. Verify TranslationScreen.kt uses ordinary, readable language controls
         val screenFile = java.io.File("src/main/java/com/openwispr/ui/TranslationScreen.kt").let {
             if (it.exists()) it else java.io.File("app/src/main/java/com/openwispr/ui/TranslationScreen.kt")
         }
         assertTrue("TranslationScreen.kt must exist", screenFile.exists())
         val screenContent = screenFile.readText()
-
-        // Glitchy text eliminated from entire screen
-        assertTrue("TranslationScreen must not contain glitchy CHANGE ➔ text",
-            !screenContent.contains("CHANGE ➔"))
-        // Hardcoded spoken and target language presets eliminated
-        assertTrue("TranslationScreen must not contain hardcoded POPULAR_SPOKEN",
-            !screenContent.contains("POPULAR_SPOKEN"))
-        assertTrue("TranslationScreen must not contain hardcoded POPULAR_TARGET",
-            !screenContent.contains("POPULAR_TARGET"))
-        // Unified single page with dynamic 2-option telemetry menu bar
-        assertTrue("TranslationScreen must not define TranslationTab enum",
-            !screenContent.contains("enum class TranslationTab"))
-        assertTrue("TranslationScreen must not contain TelemetryTabItem",
-            !screenContent.contains("TelemetryTabItem"))
-        assertTrue("TranslationScreen must not contain AI PIPELINE ARCHITECTURE",
-            !screenContent.contains("AI PIPELINE ARCHITECTURE"))
-        assertTrue("TranslationScreen must not contain PipelineStageItem",
-            !screenContent.contains("PipelineStageItem"))
-        assertTrue("TranslationScreen must contain dynamic 2-option TelemetryStripItem",
-            screenContent.contains("TelemetryStripItem"))
-        assertTrue("TranslationScreen must contain SPOKEN INPUT in telemetry strip",
-            screenContent.contains("label = \"SPOKEN INPUT\""))
-        assertTrue("TranslationScreen must contain AUTO DETECT in telemetry strip",
-            screenContent.contains("\"AUTO DETECT\""))
-        assertTrue("TranslationScreen must contain TARGET OUTPUT in telemetry strip",
-            screenContent.contains("label = \"TARGET OUTPUT\""))
-        assertTrue("TranslationScreen must contain ORIGINAL in telemetry strip",
-            screenContent.contains("\"ORIGINAL\""))
-        assertTrue("TranslationScreen must contain Spoken section",
-            screenContent.contains("// 01  SPOKEN INPUT LANGUAGE"))
-        assertTrue("TranslationScreen must contain Target section",
-            screenContent.contains("// 02  TARGET OUTPUT LANGUAGE"))
-        // FlowRow used instead of horizontal swipe LazyRow
-        assertTrue("TranslationScreen must use FlowRow for quick select",
-            screenContent.contains("FlowRow("))
-        // Chevron right icon used
-        assertTrue("TranslationScreen must use ic_chevron_right",
-            screenContent.contains("R.drawable.ic_chevron_right"))
-        // Quick select uses dynamic recents
-        assertTrue("TranslationScreen must use recentSpoken.take(8)",
-            screenContent.contains("recentSpoken.take(8)"))
-        assertTrue("TranslationScreen must use recentTarget.take(8)",
-            screenContent.contains("recentTarget.take(8)"))
+        assertTrue("TranslationScreen must not contain glitchy CHANGE text", !screenContent.contains("CHANGE ➔"))
+        assertTrue("TranslationScreen must not contain hardcoded POPULAR_SPOKEN", !screenContent.contains("POPULAR_SPOKEN"))
+        assertTrue("TranslationScreen must not contain hardcoded POPULAR_TARGET", !screenContent.contains("POPULAR_TARGET"))
+        assertTrue("TranslationScreen must not define TranslationTab", !screenContent.contains("enum class TranslationTab"))
+        assertTrue("TranslationScreen must not contain telemetry-only controls", !screenContent.contains("TelemetryStripItem"))
+        assertTrue("TranslationScreen must contain Speak in control", screenContent.contains("\"Speak in\""))
+        assertTrue("TranslationScreen must contain Translate to control", screenContent.contains("\"Translate to\""))
+        assertTrue("TranslationScreen must contain Auto detect label", screenContent.contains("\"Auto detect\""))
+        assertTrue("TranslationScreen must contain Original label", screenContent.contains("\"Original\""))
+        assertTrue("TranslationScreen must contain Spoken section", screenContent.contains("Spoken input language"))
+        assertTrue("TranslationScreen must contain Target section", screenContent.contains("Target output language"))
+        assertTrue("TranslationScreen must use FlowRow for quick select", screenContent.contains("FlowRow("))
+        assertTrue("TranslationScreen must use chevron icons", screenContent.contains("R.drawable.ic_chevron_right"))
+        assertTrue("TranslationScreen must use recentSpoken.take(8)", screenContent.contains("recentSpoken.take(8)"))
+        assertTrue("TranslationScreen must use recentTarget.take(8)", screenContent.contains("recentTarget.take(8)"))
 
         // 3. Verify ic_chevron_right.xml asset exists and has red stroke
         val chevronFile = java.io.File("src/main/res/drawable/ic_chevron_right.xml").let {
@@ -683,32 +621,26 @@ class SettingsAndSecurityTest {
     }
 
     @Test
-    fun testSnoozeAndDismissalRedesignVisualComponents() {
+    fun testSnoozeAndDismissalControls() {
         val settingsScreenFile = java.io.File("src/main/java/com/openwispr/ui/SettingsScreen.kt").let {
             if (it.exists()) it else java.io.File("app/src/main/java/com/openwispr/ui/SettingsScreen.kt")
         }
         val content = settingsScreenFile.readText()
-        assertTrue("SettingsScreen must contain SnoozeTimeoutGlyphMatrix", content.contains("fun SnoozeTimeoutGlyphMatrix"))
-        assertTrue("SettingsScreen must contain SnoozeClockDialIcon", content.contains("fun SnoozeClockDialIcon"))
-        assertTrue("SettingsScreen must not contain NothingDottedSlider", !content.contains("fun NothingDottedSlider"))
-        assertTrue("SettingsScreen must use Animatable for fluid snooze countdown", content.contains("Animatable(initialFraction)"))
-        assertTrue("SettingsScreen must contain SET DURATION pill button", content.contains("\"SET DURATION\""))
-        assertTrue("SettingsScreen must contain circular back button in header", content.contains("CircleShape") && content.contains("\"←\""))
-        assertTrue("SettingsScreen must contain SnoozeWheelDrum", content.contains("fun SnoozeWheelDrum"))
-        assertTrue("SettingsScreen must highlight selected preset with red accent background", content.contains("Color(0x22D71921)"))
-        assertTrue("SettingsScreen must not contain GESTURE & HARDWARE TELEMETRY card", !content.contains("GESTURE & HARDWARE TELEMETRY"))
-        assertTrue("SettingsScreen must contain SnoozeActiveProgressTimer", content.contains("fun SnoozeActiveProgressTimer"))
-        assertTrue("SettingsScreen must equalize preset box heights to 96dp", content.contains(".height(96.dp)"))
-        assertTrue("SettingsScreen must set custom duration subtitle", content.contains("Set snooze time from 1 minute to 24 hours"))
-        assertTrue("SettingsScreen must level capsule height to 148dp", content.contains(".height(148.dp)"))
-        assertTrue("SettingsScreen must contain CUSTOM TIMEOUT trigger button", content.contains("\"CUSTOM TIMEOUT\""))
+        assertTrue("SettingsScreen must contain a plain snooze status", content.contains("fun SnoozeStatusLabel"))
+        assertTrue("SettingsScreen must use standard sliders", content.contains("fun StandardSlider"))
+        assertTrue("SettingsScreen must use a standard progress indicator", content.contains("LinearProgressIndicator"))
+        assertTrue("SettingsScreen must contain Set snooze duration action", content.contains("\"Set snooze duration\""))
+        assertTrue("SettingsScreen must contain snooze duration dropdowns", content.contains("fun SnoozeDurationDropdown"))
+        assertTrue("SettingsScreen must not contain custom drum widgets", !content.contains("SnoozeWheelDrum"))
+        assertTrue("SettingsScreen must not contain animated timer state", !content.contains("Animatable(initialFraction)"))
+        assertTrue("SettingsScreen must contain CUSTOM TIMEOUT trigger", content.contains("Set custom duration"))
         assertTrue("SettingsScreen must manage isCustomExpanded state", content.contains("isCustomExpanded"))
-        assertTrue("SettingsScreen must contain top-right UNSNOOZE action button", content.contains("\"UNSNOOZE\""))
-        assertTrue("SettingsScreen must not contain awkward UNSNOOZE NOW button under timer", !content.contains("\"UNSNOOZE NOW\""))
+        assertTrue("SettingsScreen must contain top-right UNSNOOZE action", content.contains("\"UNSNOOZE\""))
         assertTrue("SettingsScreen must contain STATUS: ACTIVE indicator", content.contains("STATUS: ACTIVE"))
-        assertTrue("SettingsScreen must animate SnoozeTimeoutGlyphMatrix", content.contains("fun SnoozeTimeoutGlyphMatrix") && content.contains("isSnoozed: Boolean"))
+        assertTrue("SettingsScreen must set custom duration subtitle", content.contains("Set snooze time from 1 minute to 24 hours"))
         assertTrue("SettingsScreen must not provide onReset for SnoozeSettings", !content.contains("snoozeMinutes = Constants.DEFAULT_SNOOZE_MINUTES"))
     }
+
 }
 
 

@@ -25,15 +25,15 @@ import com.openwispr.data.SettingsRepository
 import com.openwispr.util.LanguageManager
 import com.openwispr.util.LanguageOption
 
-private val ColorDarkBg = Color(0xFF000000)
-private val ColorCardBg = Color(0xFF070709)
-private val ColorCardElevated = Color(0xFF101014)
-private val ColorCardSelected = Color(0xFF16161E)
-private val ColorBorder = Color(0xFF141416)
-private val ColorBorderSubtle = Color(0xFF222228)
-private val ColorMuted = Color(0xFF8E8E93)
-private val ColorSubtle = Color(0xFF48484A)
-private val ColorRedAccent = Color(0xFFFF2E2E)
+private val ColorDarkBg = Color(0xFF121212)
+private val ColorCardBg = Color(0xFF1E1E1E)
+private val ColorCardElevated = Color(0xFF2A2A2A)
+private val ColorCardSelected = Color(0xFF2A2A2A)
+private val ColorBorder = Color(0xFF3C4043)
+private val ColorBorderSubtle = Color(0xFF3C4043)
+private val ColorMuted = Color(0xFF9AA0A6)
+private val ColorSubtle = Color(0xFF70757D)
+private val ColorRedAccent = Color(0xFF8AB4F8)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -104,57 +104,48 @@ fun TranslationScreen(
                             .align(Alignment.Center),
                         contentAlignment = Alignment.Center
                     ) {
-                        DotMatrixText(
-                            text = "TRANSLATION",
-                            dotSize = 2.4.dp,
-                            dotSpacing = 0.8.dp,
-                            charSpacing = 1.6.dp,
+                        Text(
+                            text = "Translation",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                     }
                 }
             }
 
-            // 1. Diagnostic Telemetry Strip (Menu Bar)
-            item(key = "telemetry_strip") {
+            item(key = "language_summary") {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ColorCardBg)
-                        .border(1.dp, ColorBorder, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { showSpokenDialog = true },
-                        contentAlignment = Alignment.Center
+                    TextButton(
+                        onClick = { showSpokenDialog = true },
+                        modifier = Modifier.weight(1f)
                     ) {
-                        TelemetryStripItem(
-                            label = "SPOKEN INPUT",
-                            value = if (spokenCode == "auto") "AUTO DETECT" else spokenDisplayName.uppercase()
-                        )
+                        Column(horizontalAlignment = Alignment.Start) {
+                            Text("Speak in", color = PremiumMuted, fontSize = 13.sp)
+                            Text(
+                                text = if (spokenCode == "auto") "Auto detect" else spokenDisplayName,
+                                color = PremiumInk,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(22.dp)
-                            .background(ColorBorderSubtle)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { showTargetDialog = true },
-                        contentAlignment = Alignment.Center
+                    TextButton(
+                        onClick = { showTargetDialog = true },
+                        modifier = Modifier.weight(1f)
                     ) {
-                        TelemetryStripItem(
-                            label = "TARGET OUTPUT",
-                            value = if (targetCode == "off") "ORIGINAL" else targetDisplayName.uppercase(),
-                            isAlert = isTranslating
-                        )
+                        Column(horizontalAlignment = Alignment.Start) {
+                            Text("Translate to", color = PremiumMuted, fontSize = 13.sp)
+                            Text(
+                                text = if (targetCode == "off") "Original" else targetDisplayName,
+                                color = PremiumInk,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }
@@ -176,9 +167,9 @@ fun TranslationScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "// 01  SPOKEN INPUT LANGUAGE",
+                                text = "Spoken input language",
                                 fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = FontFamily.Default,
                                 fontWeight = FontWeight.Bold,
                                 color = ColorRedAccent,
                                 letterSpacing = 0.8.sp
@@ -193,7 +184,7 @@ fun TranslationScreen(
                                 Text(
                                     text = spokenCode.uppercase(),
                                     fontSize = 9.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.Default,
                                     color = Color.White
                                 )
                             }
@@ -257,7 +248,7 @@ fun TranslationScreen(
                         Text(
                             text = "QUICK SELECT:",
                             fontSize = 9.sp,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = FontFamily.Default,
                             color = ColorSubtle
                         )
                         FlowRow(
@@ -310,9 +301,9 @@ fun TranslationScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "// 02  TARGET OUTPUT LANGUAGE",
+                                text = "Target output language",
                                 fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = FontFamily.Default,
                                 fontWeight = FontWeight.Bold,
                                 color = ColorRedAccent,
                                 letterSpacing = 0.8.sp
@@ -327,7 +318,7 @@ fun TranslationScreen(
                                 Text(
                                     text = if (isTranslating) targetCode.uppercase() else "OFF",
                                     fontSize = 9.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.Default,
                                     color = if (isTranslating) ColorRedAccent else Color.White
                                 )
                             }
@@ -391,7 +382,7 @@ fun TranslationScreen(
                         Text(
                             text = "QUICK SELECT:",
                             fontSize = 9.sp,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = FontFamily.Default,
                             color = ColorSubtle
                         )
                         FlowRow(
@@ -451,7 +442,7 @@ fun TranslationScreen(
                     Text(
                         text = "RESET TO DEFAULT (AUTO-DETECT / NO TRANSLATION)",
                         fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         color = ColorMuted
                     )
@@ -491,33 +482,6 @@ fun TranslationScreen(
                 showTargetDialog = false
             },
             onDismiss = { showTargetDialog = false }
-        )
-    }
-}
-
-@Composable
-private fun TelemetryStripItem(
-    label: String,
-    value: String,
-    isAlert: Boolean = false
-) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = label,
-            fontSize = 8.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.SemiBold,
-            color = ColorSubtle,
-            letterSpacing = 0.6.sp
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = value,
-            fontSize = 10.5.sp,
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            color = if (isAlert) ColorRedAccent else Color.White,
-            letterSpacing = 0.3.sp
         )
     }
 }
@@ -566,7 +530,7 @@ private fun LanguagePickerDialog(
                     Text(
                         text = title.uppercase(),
                         fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
+                        fontFamily = FontFamily.Default,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -598,7 +562,7 @@ private fun LanguagePickerDialog(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White
                     ),
-                    textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, fontFamily = FontFamily.Default)
                 )
 
                 // List of Languages
@@ -645,7 +609,7 @@ private fun LanguagePickerDialog(
                                 Text(
                                     text = opt.code.uppercase(),
                                     fontSize = 9.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = FontFamily.Default,
                                     color = ColorMuted
                                 )
                             }

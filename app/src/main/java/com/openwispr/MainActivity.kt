@@ -54,9 +54,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    background = Color(0xFF000000),
-                    surface = Color(0xFF070709),
-                    primary = Color(0xFFFF2E2E),
+                    background = Color(0xFF121212),
+                    surface = Color(0xFF1E1E1E),
+                    primary = Color(0xFF8AB4F8),
                     onPrimary = Color.White
                 )
             ) {
@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
                     drawerState = drawerState,
                     drawerContent = {
                         ModalDrawerSheet(
-                            drawerContainerColor = Color(0xFF000000),
+                            drawerContainerColor = Color(0xFF121212),
                             drawerContentColor = Color.White,
                             modifier = Modifier.width(300.dp)
                         ) {
@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0xFF000000))
+                            .background(Color(0xFF121212))
                     ) {
                         when (currentTab) {
                             NavTab.Home -> HomeScreen(

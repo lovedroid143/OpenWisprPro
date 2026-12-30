@@ -153,14 +153,12 @@ Built with pure idiomatic Kotlin, Jetpack Compose, and native Android `HttpURLCo
     │       │   │   │   ├── BubbleManager.kt
     │       │   │   │   └── WisprAccessibilityService.kt
     │       │   │   ├── ui/
-    │       │   │   │   ├── DotMatrixCanvas.kt
     │       │   │   │   ├── HistoryScreen.kt
     │       │   │   │   ├── HomeScreen.kt
     │       │   │   │   ├── PersonaScreen.kt
     │       │   │   │   ├── SettingsScreen.kt
     │       │   │   │   ├── SideNavDrawer.kt
     │       │   │   │   ├── TranslationScreen.kt
-    │       │   │   │   └── WaveformView.kt
     │       │   │   └── util/
     │       │   │       ├── Constants.kt
     │       │   │       ├── LanguageManager.kt
@@ -287,15 +285,7 @@ Built with pure idiomatic Kotlin, Jetpack Compose, and native Android `HttpURLCo
 			</tr>
 			<tr>
 				<td><b><a href='app/src/main/java/com/openwispr/ui/SideNavDrawer.kt'>SideNavDrawer.kt</a></b></td>
-				<td>Nothing OS dot-matrix navigation drawer featuring live hardware telemetry, tab switching, and tactile close button.</td>
-			</tr>
-			<tr>
-				<td><b><a href='app/src/main/java/com/openwispr/ui/WaveformView.kt'>WaveformView.kt</a></b></td>
-				<td>Dual-layer custom canvas view rendering a 28-bar acoustic waveform with Nothing Red indicator dot and voice-reactive height scaling.</td>
-			</tr>
-			<tr>
-				<td><b><a href='app/src/main/java/com/openwispr/ui/DotMatrixCanvas.kt'>DotMatrixCanvas.kt</a></b></td>
-				<td>Custom 5x7 bitmap typography canvas rendering hardware-accelerated Nothing OS LED glyphs.</td>
+				<td>Readable navigation drawer with tab switching and clear system status.</td>
 			</tr>
 			</table>
 		</blockquote>
@@ -442,11 +432,10 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk ./gradlew testDebugUnitTest
                           (Direct Injection)          │ (WindowManager Overlay)
                                                       ▼
                                                  AudioRecorder
-                                            (70ms Amplitude Polling)
+                                            (Recording feedback)
                                                       │
                                                       ▼
-                                                 WaveformView
-                                           (Dual-Layer UI Animation)
+                                           Recording status overlay
                                                       │
                                           [ User Taps Finish (✓) ]
                                                       │
