@@ -76,7 +76,7 @@ private val ColorSubtle = Color(0xFF555B66)
 
 enum class SettingsSection(val title: String, val sectionIndex: String) {
     HardwarePermissions("Hardware & Permissions", "01 HARDWARE"),
-    AiCloudEngines("Groq Cloud & AI Engines", "02 AI CLOUD"),
+    AiCloudEngines("Cloud AI Engines", "02 AI CLOUD"),
     BubbleAndInterface("Floating Bubble & Timing", "03 INTERFACE"),
     SnoozeSettings("Snooze & Dismissal", "04 SNOOZE"),
     SystemTelemetry("System & Runtime Telemetry", "05 TELEMETRY")
@@ -191,21 +191,33 @@ fun SettingsScreen(
                 section = SettingsSection.HardwarePermissions
             ),
             SearchableSetting(
+                title = "Active AI Provider",
+                description = "Switch dictation between Groq and Sarvam intelligence",
+                keywords = listOf("groq", "sarvam", "provider", "engine", "dictation"),
+                section = SettingsSection.AiCloudEngines
+            ),
+            SearchableSetting(
                 title = "Groq Cloud API Key",
                 description = "Encrypted on-device with Android KeyStore AES-GCM (gsk_...)",
                 keywords = listOf("groq", "api", "key", "token", "auth", "credentials", "cloud", "keystore"),
                 section = SettingsSection.AiCloudEngines
             ),
             SearchableSetting(
+                title = "Sarvam API Key",
+                description = "Encrypted on-device with Android KeyStore AES-GCM (sk_...)",
+                keywords = listOf("sarvam", "api", "key", "token", "auth", "credentials", "cloud", "keystore"),
+                section = SettingsSection.AiCloudEngines
+            ),
+            SearchableSetting(
                 title = "Speech-to-Text Model (ASR)",
-                description = "Cloud inference model: whisper-large-v3-turbo or whisper-large-v3",
-                keywords = listOf("whisper", "speech", "text", "asr", "transcribe", "model", "stt"),
+                description = "Groq Whisper or Sarvam Saaras speech transcription",
+                keywords = listOf("whisper", "sarvam", "saaras", "speech", "text", "asr", "transcribe", "model", "stt"),
                 section = SettingsSection.AiCloudEngines
             ),
             SearchableSetting(
                 title = "Text Refinement Model (LLM)",
-                description = "Intelligent grammar & stutter cleaner: Llama 3.1 / 3.3 models",
-                keywords = listOf("llama", "llm", "refine", "grammar", "cleaner", "model", "post-process"),
+                description = "Intelligent grammar & stutter cleanup with Groq or Sarvam models",
+                keywords = listOf("groq", "sarvam", "llama", "llm", "refine", "grammar", "cleaner", "model", "post-process"),
                 section = SettingsSection.AiCloudEngines
             ),
             SearchableSetting(
@@ -1615,7 +1627,7 @@ fun SettingsScreen(
                                     HorizontalDivider(color = ColorBorderSubtle.copy(alpha = 0.5f), thickness = 0.5.dp)
                                     TelemetryRow(label = "KEY STORAGE", value = "Android KeyStore AES-256-GCM")
                                     HorizontalDivider(color = ColorBorderSubtle.copy(alpha = 0.5f), thickness = 0.5.dp)
-                                    TelemetryRow(label = "CLOUD ROUTE", value = "Groq Cloud API (TLS 1.3)")
+                                    TelemetryRow(label = "CLOUD ROUTE", value = "${aiProvider.displayName} Cloud API (TLS 1.3)")
                                 }
                             }
 
