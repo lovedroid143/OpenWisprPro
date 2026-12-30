@@ -36,6 +36,9 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
+      - name: Run debug unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon --stacktrace --console=plain
+
       - name: Assemble debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace --console=plain
 
