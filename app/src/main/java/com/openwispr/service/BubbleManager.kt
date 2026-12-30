@@ -303,7 +303,7 @@ class BubbleManager(
             }
         }
         val actionText = TextView(ctx).apply {
-            text = "KEY REQUIRED • TAP TO FIX"
+            text = "KEY REQUIRED • TAP FOR HELP"
             textSize = 10.5f
             setTextColor(0xFFFFFFFF.toInt())
             typeface = android.graphics.Typeface.MONOSPACE
@@ -312,7 +312,12 @@ class BubbleManager(
         action.addView(actionDot)
         action.addView(actionText)
         action.setOnClickListener {
-            openSettings()
+            val providerName = sessionProvider.displayName
+            Toast.makeText(
+                service,
+                "Open OpenWispr from the app launcher to add your $providerName API key",
+                Toast.LENGTH_LONG
+            ).show()
             showCollapsedInternal()
         }
 
@@ -585,8 +590,12 @@ class BubbleManager(
             bubbleView?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
         } catch (_: Exception) {}
         val providerName = sessionProvider.displayName
-        actionTextView?.text = "${providerName.uppercase()} KEY REQUIRED • TAP TO FIX"
-        Toast.makeText(service, "OpenWispr: $providerName API key required. Tap bubble to set.", Toast.LENGTH_SHORT).show()
+        actionTextView?.text = "${providerName.uppercase()} KEY REQUIRED • TAP FOR HELP"
+        Toast.makeText(
+            service,
+            "OpenWispr: $providerName API key required. Open the app to add it.",
+            Toast.LENGTH_LONG
+        ).show()
 
         val bubbleDp = settings.bubbleDp.coerceIn(Constants.MIN_BUBBLE_DP, Constants.MAX_BUBBLE_DP)
         val targetH = dp(bubbleDp)
@@ -649,8 +658,11 @@ class BubbleManager(
             android.Manifest.permission.RECORD_AUDIO
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!hasMicPermission) {
-            Toast.makeText(service, "Microphone permission required", Toast.LENGTH_SHORT).show()
-            openSettings()
+            Toast.makeText(
+                service,
+                "Microphone permission required. Grant it in OpenWispr Settings.",
+                Toast.LENGTH_LONG
+            ).show()
             return
         }
         val file = recorder.start()
@@ -679,18 +691,6 @@ class BubbleManager(
         timeoutRunnable = Runnable { if (state == State.Recording) finishRecording() }
         handler.postDelayed(timeoutRunnable!!, maxDurationSec * 1000L)
         service.startListeningNotification()
-    }
-
-    private fun openSettings() {
-        try {
-            val intent = android.content.Intent(service, com.openwispr.MainActivity::class.java).apply {
-                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                putExtra(com.openwispr.MainActivity.EXTRA_OPEN_SETTINGS, true)
-            }
-            service.startActivity(intent)
-        } catch (_: Exception) {
-            Toast.makeText(service, "Open Settings from the app launcher", Toast.LENGTH_SHORT).show()
-        }
     }
 
     private fun startAmplitudeLoop() {

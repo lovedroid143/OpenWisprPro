@@ -49,6 +49,9 @@ android {
         }
         debug {
             isMinifyEnabled = false
+            // Keep debug installs on the same signing identity as release builds.
+            // This reuses the existing keystore without changing release signing.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

@@ -93,6 +93,18 @@ class SettingsAndSecurityTest {
     }
 
     @Test
+    fun testDebugBuildUsesExistingReleaseSigningIdentity() {
+        val gradleFile = java.io.File("build.gradle.kts").let {
+            if (it.exists()) it else java.io.File("app/build.gradle.kts")
+        }
+        val content = gradleFile.readText()
+        assertTrue(
+            "Debug builds must reuse the existing release signing configuration",
+            content.contains("signingConfig = signingConfigs.getByName(\"release\")")
+        )
+    }
+
+    @Test
     fun testBubbleOpacityConstants() {
         assertEquals(100, com.openwispr.util.Constants.DEFAULT_BUBBLE_OPACITY)
         assertEquals(20, com.openwispr.util.Constants.MIN_BUBBLE_OPACITY)
@@ -266,7 +278,7 @@ class SettingsAndSecurityTest {
         assertTrue("startRecording must select Sarvam credentials when Sarvam is active",
             bContent.contains("settings.sarvamApiKey"))
         assertTrue("showKeyMissingActionBubble must be defined", bContent.contains("private fun showKeyMissingActionBubble()"))
-        assertTrue("showKeyMissingActionBubble must display a recovery warning", bContent.contains("KEY REQUIRED • TAP TO FIX"))
+        assertTrue("showKeyMissingActionBubble must display a recovery warning", bContent.contains("KEY REQUIRED • TAP FOR HELP"))
         assertTrue("BubbleManager must define actionGroup view", bContent.contains("actionGroup = action"))
     }
 
@@ -279,6 +291,8 @@ class SettingsAndSecurityTest {
         assertTrue("Microphone must own a click action", content.contains("mic.setOnClickListener { startRecording() }"))
         assertTrue("Microphone must share drag handling", content.contains("mic.setOnTouchListener(touchListener)"))
         assertTrue("Tap must dispatch to the clicked view", content.contains("view.performClick()"))
+        assertTrue("Bubble taps must not launch MainActivity", !content.contains("MainActivity"))
+        assertTrue("Bubble taps must not open Settings automatically", !content.contains("openSettings"))
         assertTrue("Overlay attachment must have a diagnostic path", content.contains("private fun attachBubble()"))
         assertTrue("Overlay failures must be visible", content.contains("Overlay unavailable"))
         val attach = content.indexOf("if (!attachBubble()) return")

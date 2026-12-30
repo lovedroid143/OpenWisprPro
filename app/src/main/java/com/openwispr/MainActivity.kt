@@ -37,11 +37,6 @@ enum class NavTab {
 
 class MainActivity : ComponentActivity() {
 
-    companion object {
-        const val EXTRA_OPEN_SETTINGS = "open_settings"
-    }
-
-    private var openSettingsRequested by mutableStateOf(false)
     private lateinit var settings: SettingsRepository
     private lateinit var groq: GroqRepository
     private lateinit var history: HistoryRepository
@@ -55,7 +50,6 @@ class MainActivity : ComponentActivity() {
         settings = SettingsRepository(applicationContext)
         groq = GroqRepository()
         history = HistoryRepository(applicationContext)
-        openSettingsRequested = intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)
 
         setContent {
             MaterialTheme(
@@ -69,13 +63,6 @@ class MainActivity : ComponentActivity() {
                 val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
                 val scope = rememberCoroutineScope()
                 var currentTab by remember { mutableStateOf(NavTab.Home) }
-
-                LaunchedEffect(openSettingsRequested) {
-                    if (openSettingsRequested) {
-                        currentTab = NavTab.Settings
-                        openSettingsRequested = false
-                    }
-                }
 
                 ModalNavigationDrawer(
                     drawerState = drawerState,
@@ -141,14 +128,6 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
-            openSettingsRequested = true
         }
     }
 
