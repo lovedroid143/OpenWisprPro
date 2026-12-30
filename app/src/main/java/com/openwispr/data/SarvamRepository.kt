@@ -107,8 +107,9 @@ class SarvamRepository : DictationRepository {
                 put("max_tokens", 2048)
                 put("stream", false)
                 if (resolvedModel == "sarvam-105b") {
-                    // Keep reasoning from consuming the response budget for dictation cleanup.
-                    put("reasoning_effort", "none")
+                    // Sarvam 105B supports medium reasoning; omit it for the
+                    // conversations model rather than sending an unsupported value.
+                    put("reasoning_effort", "medium")
                 }
                 put(
                     "messages",

@@ -240,7 +240,7 @@ class SettingsAndSecurityTest {
         val bubbleFile = java.io.File("src/main/java/com/openwispr/service/BubbleManager.kt")
         val bContent = if (bubbleFile.exists()) bubbleFile.readText() else java.io.File("app/src/main/java/com/openwispr/service/BubbleManager.kt").readText()
         assertTrue("BubbleManager must use 0.7 temperature for CUSTOM mode", bContent.contains("if (effectiveMode == FormalityMode.CUSTOM) 0.7 else 0.2"))
-        assertTrue("BubbleManager must pass temperature into groq.refine", bContent.contains("groq.refine(baseUrl, apiKey, llama, raw, effectivePrompt, temperature"))
+        assertTrue("BubbleManager must pass temperature into the selected provider", bContent.contains("repository.refineText(baseUrl, apiKey, llama, raw, effectivePrompt, temperature"))
 
         // 3. Verify GroqRepository.refine supports temperature parameter with default 0.2
         val groqFile = java.io.File("src/main/java/com/openwispr/data/GroqRepository.kt")
@@ -261,10 +261,12 @@ class SettingsAndSecurityTest {
         val bubbleFile = java.io.File("src/main/java/com/openwispr/service/BubbleManager.kt")
         val bContent = if (bubbleFile.exists()) bubbleFile.readText() else java.io.File("app/src/main/java/com/openwispr/service/BubbleManager.kt").readText()
 
-        assertTrue("startRecording must check settings.apiKey.isBlank() before starting audio recorder",
-            bContent.contains("if (settings.apiKey.isBlank()) {\n            showKeyMissingActionBubble()\n            return\n        }"))
+        assertTrue("startRecording must validate the active provider key before starting audio recorder",
+            bContent.contains("if (providerKey.isBlank()) {\n            showKeyMissingActionBubble()\n            return\n        }"))
+        assertTrue("startRecording must select Sarvam credentials when Sarvam is active",
+            bContent.contains("settings.sarvamApiKey"))
         assertTrue("showKeyMissingActionBubble must be defined", bContent.contains("private fun showKeyMissingActionBubble()"))
-        assertTrue("showKeyMissingActionBubble must display KEY NOT SET warning", bContent.contains("KEY NOT SET • TAP TO FIX"))
+        assertTrue("showKeyMissingActionBubble must display a recovery warning", bContent.contains("KEY REQUIRED • TAP TO FIX"))
         assertTrue("BubbleManager must define actionGroup view", bContent.contains("actionGroup = action"))
     }
 

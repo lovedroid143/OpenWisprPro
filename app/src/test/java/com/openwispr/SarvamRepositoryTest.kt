@@ -46,7 +46,7 @@ class SarvamRepositoryTest {
             )
         )
         assertEquals("sarvam-105b", payload.getString("model"))
-        assertEquals("none", payload.getString("reasoning_effort"))
+        assertEquals("medium", payload.getString("reasoning_effort"))
         val messages = payload.getJSONArray("messages")
         val systemPrompt = messages.getJSONObject(0).getString("content")
         val userContent = messages.getJSONObject(1).getString("content")
@@ -54,6 +54,21 @@ class SarvamRepositoryTest {
         assertTrue(systemPrompt.contains("TRANSLATION DIRECTIVE"))
         assertTrue(userContent.contains("<transcript>"))
         assertTrue(userContent.contains("dictated text"))
+    }
+
+    @Test
+    fun conversationsModelDoesNotSendUnsupportedReasoningValue() {
+        val payload = JSONObject(
+            SarvamRepository.buildChatPayload(
+                model = "sarvam-105b-conversations",
+                rawText = "dictated text",
+                systemPrompt = "Clean this speech",
+                temperature = 0.2,
+                targetLanguage = null
+            )
+        )
+        assertEquals("sarvam-105b-conversations", payload.getString("model"))
+        assertTrue(!payload.has("reasoning_effort"))
     }
 
     @Test
