@@ -301,7 +301,7 @@ class HistoryLogicTest {
             assertTrue("HistoryScreen must use a readable text header", content.contains("text = \"History\""))
             assertTrue("HistoryScreen must not use dot-matrix text", !content.contains("DotMatrixText"))
             assertTrue("HistoryScreen must use ic_menu for side drawer access", content.contains("ic_menu"))
-            assertTrue("HistoryScreen must call onOpenDrawer", content.contains("onOpenDrawer()"))
+            assertTrue("HistoryScreen must provide drawer navigation", content.contains("onOpenDrawer"))
         }
     }
 

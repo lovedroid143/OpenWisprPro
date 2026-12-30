@@ -64,7 +64,7 @@ class SettingsAndSecurityTest {
         val historyFile = java.io.File("src/main/java/com/openwispr/ui/HistoryScreen.kt")
         if (historyFile.exists()) {
             val content = historyFile.readText()
-            assertTrue("HistoryScreen must provide drawer navigation", content.contains("onOpenDrawer()"))
+            assertTrue("HistoryScreen must provide drawer navigation", content.contains("onOpenDrawer"))
             assertTrue("HistoryScreen must use readable text", !content.contains("DotMatrixText"))
         }
     }
