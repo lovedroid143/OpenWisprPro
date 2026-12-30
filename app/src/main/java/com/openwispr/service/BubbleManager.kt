@@ -104,6 +104,32 @@ class BubbleManager(
         }
     }
 
+    /** Attaches the overlay before recording so a failed window never yields invisible audio capture. */
+    private fun attachBubble(): Boolean {
+        return try {
+            if (bubbleView == null || params == null) createView()
+            val view = bubbleView ?: return false
+            val layoutParams = params ?: return false
+            if (isAttached) return true
+            wm.addView(view, layoutParams)
+            isAttached = true
+            true
+        } catch (e: Exception) {
+            isAttached = false
+            android.util.Log.e(
+                "OpenWispr:Bubble",
+                "Overlay attach failed: ${e.javaClass.simpleName}: ${e.message}",
+                e
+            )
+            Toast.makeText(
+                service,
+                "Overlay unavailable. Check OpenWispr accessibility service.",
+                Toast.LENGTH_LONG
+            ).show()
+            false
+        }
+    }
+
     fun onKeyboardOpened(uncoveredHeight: Int) {
         if (!isKeyboardOpen || !isAttached) {
             isKeyboardOpen = true
@@ -142,16 +168,7 @@ class BubbleManager(
 
         showCollapsedInternal()
 
-        if (!isAttached) {
-            try {
-                wm.addView(bubbleView, params)
-                isAttached = true
-            } catch (_: Exception) {}
-        } else {
-            try {
-                wm.updateViewLayout(bubbleView, params)
-            } catch (_: Exception) {}
-        }
+        attachBubble()
     }
 
     fun hide() {
@@ -286,7 +303,7 @@ class BubbleManager(
             }
         }
         val actionText = TextView(ctx).apply {
-            text = "KEY NOT SET • TAP TO FIX"
+            text = "KEY REQUIRED • TAP TO FIX"
             textSize = 10.5f
             setTextColor(0xFFFFFFFF.toInt())
             typeface = android.graphics.Typeface.MONOSPACE
@@ -614,6 +631,9 @@ class BubbleManager(
 
     private fun startRecording() {
         if (state != State.Idle) return
+        // Create and attach the window before any key or microphone gate can
+        // record audio with no visible overlay to control it.
+        if (!attachBubble()) return
         sessionProvider = settings.aiProvider
         val providerKey = if (sessionProvider == AiProvider.SARVAM) {
             settings.sarvamApiKey
@@ -642,20 +662,15 @@ class BubbleManager(
         initialAppPackage = service.getForegroundAppPackage() ?: "unknown"
         state = State.Recording
         expand()
-        if (!isAttached) {
-            try {
-                wm.addView(bubbleView, params)
-                isAttached = true
-            } catch (_: Exception) {}
-        }
         startAmplitudeLoop()
         val maxDurationSec = if (sessionProvider == AiProvider.SARVAM) {
-            minOf(settings.maxSec, Constants.SARVAM_MAX_REST_SEC)
+            // Leave encoding/timeout margin below Sarvam's 30-second REST ceiling.
+            minOf(settings.maxSec, Constants.SARVAM_MAX_REST_SEC - 1)
         } else {
             settings.maxSec
         }
         if (sessionProvider == AiProvider.SARVAM && settings.maxSec > Constants.SARVAM_MAX_REST_SEC) {
-            Toast.makeText(service, "Sarvam REST recordings are capped at 30 seconds", Toast.LENGTH_SHORT).show()
+            Toast.makeText(service, "Sarvam REST recordings are limited to 30 seconds", Toast.LENGTH_SHORT).show()
         }
         timeoutRunnable = Runnable { if (state == State.Recording) finishRecording() }
         handler.postDelayed(timeoutRunnable!!, maxDurationSec * 1000L)

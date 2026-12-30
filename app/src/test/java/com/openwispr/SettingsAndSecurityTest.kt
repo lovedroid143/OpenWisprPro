@@ -271,6 +271,22 @@ class SettingsAndSecurityTest {
     }
 
     @Test
+    fun testBubbleTapAndOverlayRecoveryWiring() {
+        val bubbleFile = java.io.File("src/main/java/com/openwispr/service/BubbleManager.kt").let {
+            if (it.exists()) it else java.io.File("app/src/main/java/com/openwispr/service/BubbleManager.kt")
+        }
+        val content = bubbleFile.readText()
+        assertTrue("Microphone must own a click action", content.contains("mic.setOnClickListener { startRecording() }"))
+        assertTrue("Microphone must share drag handling", content.contains("mic.setOnTouchListener(touchListener)"))
+        assertTrue("Tap must dispatch to the clicked view", content.contains("view.performClick()"))
+        assertTrue("Overlay attachment must have a diagnostic path", content.contains("private fun attachBubble()"))
+        assertTrue("Overlay failures must be visible", content.contains("Overlay unavailable"))
+        val attach = content.indexOf("if (!attachBubble()) return")
+        val recorderStart = content.indexOf("val file = recorder.start()")
+        assertTrue("Overlay must attach before recording starts", attach >= 0 && recorderStart > attach)
+    }
+
+    @Test
     fun testSettingsRepositoryKeyStorePersistenceRobustness() {
         val settingsFile = java.io.File("src/main/java/com/openwispr/data/SettingsRepository.kt")
         val sContent = if (settingsFile.exists()) settingsFile.readText() else java.io.File("app/src/main/java/com/openwispr/data/SettingsRepository.kt").readText()

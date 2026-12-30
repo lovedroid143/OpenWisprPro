@@ -859,7 +859,7 @@ fun SettingsScreen(
                                 }
 
                                 Text(
-                                    text = "Sarvam STT: saaras:v4 • REST recordings capped at 30 seconds",
+                                    text = "Sarvam STT: saaras:v4 • REST audio limit: 30 seconds",
                                     fontSize = 9.sp,
                                     fontFamily = FontFamily.Monospace,
                                     color = ColorMuted
