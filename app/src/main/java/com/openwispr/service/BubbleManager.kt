@@ -669,8 +669,12 @@ class BubbleManager(
         } else {
             settings.maxSec
         }
-        if (sessionProvider == AiProvider.SARVAM && settings.maxSec > Constants.SARVAM_MAX_REST_SEC) {
-            Toast.makeText(service, "Sarvam REST recordings are limited to 30 seconds", Toast.LENGTH_SHORT).show()
+        if (sessionProvider == AiProvider.SARVAM && maxDurationSec < settings.maxSec) {
+            Toast.makeText(
+                service,
+                "Sarvam REST recording stops at $maxDurationSec seconds",
+                Toast.LENGTH_SHORT
+            ).show()
         }
         timeoutRunnable = Runnable { if (state == State.Recording) finishRecording() }
         handler.postDelayed(timeoutRunnable!!, maxDurationSec * 1000L)
