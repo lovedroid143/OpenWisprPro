@@ -86,6 +86,90 @@ class SettingsRepository(context: Context) {
             }
         }
 
+    var sarvamApiKeyStorageError: String?
+        get() = sp.getString("sarvam_api_key_storage_error", null)
+        private set(value) {
+            if (value == null) {
+                sp.edit().remove("sarvam_api_key_storage_error").apply()
+            } else {
+                sp.edit().putString("sarvam_api_key_storage_error", value).apply()
+            }
+        }
+
+    /** Sarvam credentials use the same Android KeyStore protection as Groq credentials. */
+    var sarvamApiKey: String
+        get() {
+            val enc = sp.getString("sarvam_api_key_enc", null)
+            if (enc != null) {
+                val decrypted = decrypt(enc)
+                if (decrypted != null) {
+                    if (sarvamApiKeyStorageError != null) sarvamApiKeyStorageError = null
+                    return decrypted
+                }
+                sp.edit().remove("sarvam_api_key_enc").apply()
+                sarvamApiKeyStorageError = "Stored Sarvam key could not be decrypted. Enter it again."
+            }
+            val legacy = sp.getString("sarvam_api_key", null)
+            if (!legacy.isNullOrBlank()) {
+                val encrypted = encrypt(legacy)
+                if (encrypted != null) {
+                    sp.edit()
+                        .putString("sarvam_api_key_enc", encrypted)
+                        .remove("sarvam_api_key")
+                        .remove("sarvam_api_key_storage_error")
+                        .apply()
+                    return legacy
+                }
+                sp.edit().remove("sarvam_api_key").apply()
+                sarvamApiKeyStorageError = "KeyStore is unavailable. Enter the Sarvam key again to save it securely."
+            }
+            return ""
+        }
+        set(v) {
+            val trimmed = v.trim()
+            if (trimmed.isEmpty()) {
+                sp.edit()
+                    .remove("sarvam_api_key_enc")
+                    .remove("sarvam_api_key")
+                    .remove("sarvam_api_key_storage_error")
+                    .apply()
+                return
+            }
+            val encrypted = encrypt(trimmed)
+            if (encrypted != null) {
+                sp.edit()
+                    .putString("sarvam_api_key_enc", encrypted)
+                    .remove("sarvam_api_key")
+                    .remove("sarvam_api_key_storage_error")
+                    .apply()
+            } else {
+                sp.edit().remove("sarvam_api_key_enc").remove("sarvam_api_key").apply()
+                sarvamApiKeyStorageError = "KeyStore is unavailable. The Sarvam key was not saved."
+                logW("OpenWispr:Settings", "KeyStore unavailable; Sarvam plaintext credential rejected")
+            }
+        }
+
+    var aiProvider: AiProvider
+        get() {
+            val name = sp.getString("ai_provider", AiProvider.GROQ.name)
+            return try {
+                AiProvider.valueOf(name ?: AiProvider.GROQ.name)
+            } catch (_: Exception) {
+                AiProvider.GROQ
+            }
+        }
+        set(v) = sp.edit().putString("ai_provider", v.name).apply()
+
+    var sarvamStt: String
+        get() = sp.getString("sarvam_stt_model", Constants.DEFAULT_SARVAM_STT_MODEL)
+            ?: Constants.DEFAULT_SARVAM_STT_MODEL
+        set(v) = sp.edit().putString("sarvam_stt_model", v).apply()
+
+    var sarvamLlama: String
+        get() = sp.getString("sarvam_llama_model", Constants.DEFAULT_SARVAM_LLM_MODEL)
+            ?: Constants.DEFAULT_SARVAM_LLM_MODEL
+        set(v) = sp.edit().putString("sarvam_llama_model", v).apply()
+
     var baseUrl: String
         get() = sp.getString("base_url", Constants.DEFAULT_BASE_URL) ?: Constants.DEFAULT_BASE_URL
         set(v) = sp.edit().putString("base_url", v).apply()

@@ -14,7 +14,7 @@ sealed class GroqResult<out T> {
     data class Error(val message: String) : GroqResult<Nothing>()
 }
 
-class GroqRepository {
+class GroqRepository : DictationRepository {
 
     companion object {
         fun validateEndpointUrl(baseUrl: String): String {
@@ -220,6 +220,32 @@ class GroqRepository {
             throw e
         } catch (e: Exception) { GroqResult.Error(e.message ?: "Refine failed") }
     }
+
+    override suspend fun transcribeAudio(
+        baseUrl: String,
+        apiKey: String,
+        model: String,
+        audioFile: File,
+        spokenLanguage: String?
+    ): GroqResult<String> = transcribe(baseUrl, apiKey, model, audioFile, spokenLanguage)
+
+    override suspend fun refineText(
+        baseUrl: String,
+        apiKey: String,
+        model: String,
+        rawText: String,
+        systemPrompt: String,
+        temperature: Double,
+        targetLanguage: String?
+    ): GroqResult<String> = refine(
+        baseUrl = baseUrl,
+        apiKey = apiKey,
+        llamaModel = model,
+        rawText = rawText,
+        systemPrompt = systemPrompt,
+        temperature = temperature,
+        targetLanguage = targetLanguage
+    )
 
     private fun writeForm(out: DataOutputStream, b: String, name: String, value: String) {
         out.writeBytes("--$b\r\n")

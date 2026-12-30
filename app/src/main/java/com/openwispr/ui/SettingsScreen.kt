@@ -51,8 +51,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openwispr.R
+import com.openwispr.data.AiProvider
 import com.openwispr.data.GroqRepository
 import com.openwispr.data.GroqResult
+import com.openwispr.data.SarvamRepository
 import com.openwispr.data.SettingsRepository
 import com.openwispr.util.Constants
 import kotlinx.coroutines.CancellationException
@@ -116,6 +118,15 @@ fun SettingsScreen(
 
     var apiKey by remember { mutableStateOf(settings.apiKey) }
     val apiKeyStorageError = settings.apiKeyStorageError
+    var aiProvider by remember { mutableStateOf(settings.aiProvider) }
+    var sarvamApiKey by remember { mutableStateOf(settings.sarvamApiKey) }
+    val sarvamApiKeyStorageError = settings.sarvamApiKeyStorageError
+    var sarvamLlama by remember { mutableStateOf(settings.sarvamLlama) }
+    var showSarvamKey by remember { mutableStateOf(false) }
+    var sarvamValidating by remember { mutableStateOf(false) }
+    var sarvamValidateMsg by remember { mutableStateOf<String?>(null) }
+    var sarvamValidateOk by remember { mutableStateOf<Boolean?>(null) }
+    val sarvam = remember { SarvamRepository() }
     var whisper by remember { mutableStateOf(settings.whisper) }
     var llama by remember { mutableStateOf(settings.llama) }
     var bubbleDp by remember { mutableIntStateOf(settings.bubbleDp) }
@@ -355,8 +366,8 @@ fun SettingsScreen(
                     ) {
                         // Diagnostic Telemetry Strip
                         SettingsTelemetryStrip(
-                            whisperModel = whisper,
-                            llamaModel = llama,
+                            whisperModel = if (aiProvider == AiProvider.SARVAM) settings.sarvamStt else whisper,
+                            llamaModel = if (aiProvider == AiProvider.SARVAM) sarvamLlama else llama,
                             activePerms = activePerms,
                             totalPerms = totalPerms
                         )
@@ -370,15 +381,16 @@ fun SettingsScreen(
                             onClick = { currentSection = SettingsSection.HardwarePermissions }
                         )
 
-                        // 2. Groq Cloud & AI Engines
+                        // 2. Cloud AI Engines
                         SettingsCategoryCard(
                             sectionNumber = "02",
-                            title = "GROQ CLOUD & AI ENGINES",
-                            subtitle = "API key, Whisper STT & ${Constants.formatShortModelName(llama)} refiner",
+                            title = "CLOUD AI ENGINES",
+                            subtitle = "${aiProvider.displayName} active • API keys & refinement models",
                             statusTag = when {
-                                apiKeyStorageError != null -> "KEY ERROR"
-                                apiKey.isBlank() -> "KEY REQUIRED"
-                                validateOk == true -> "ONLINE"
+                                aiProvider == AiProvider.GROQ && apiKeyStorageError != null -> "KEY ERROR"
+                                aiProvider == AiProvider.SARVAM && sarvamApiKeyStorageError != null -> "KEY ERROR"
+                                aiProvider == AiProvider.GROQ && apiKey.isBlank() -> "KEY REQUIRED"
+                                aiProvider == AiProvider.SARVAM && sarvamApiKey.isBlank() -> "KEY REQUIRED"
                                 else -> "READY"
                             },
                             onClick = { currentSection = SettingsSection.AiCloudEngines }
@@ -466,6 +478,21 @@ fun SettingsScreen(
 
                         SettingsSection.AiCloudEngines -> {
                             OledSettingsCard {
+                                ModelDropdown(
+                                    label = "Active AI Provider",
+                                    category = "DICTATION ENGINE",
+                                    selectedValue = aiProvider.name,
+                                    options = listOf(AiProvider.GROQ.name, AiProvider.SARVAM.name),
+                                    textFieldColors = textFieldColors
+                                ) { selected ->
+                                    aiProvider = AiProvider.valueOf(selected)
+                                    settings.aiProvider = aiProvider
+                                    validateMsg = null
+                                    validateOk = null
+                                }
+
+                                HorizontalDivider(color = ColorBorderSubtle.copy(alpha = 0.5f), thickness = 0.5.dp)
+
                                 // Groq Cloud API Key Input with Auto-Save
                                 OutlinedTextField(
                                     value = apiKey,
@@ -690,6 +717,153 @@ fun SettingsScreen(
                                     llama = it
                                     settings.llama = it
                                 }
+
+                                HorizontalDivider(color = ColorBorderSubtle.copy(alpha = 0.5f), thickness = 0.5.dp)
+
+                                Text(
+                                    text = "SARVAM AI",
+                                    fontSize = 10.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ColorRedAccent,
+                                    letterSpacing = 0.6.sp
+                                )
+
+                                OutlinedTextField(
+                                    value = sarvamApiKey,
+                                    onValueChange = {
+                                        sarvamApiKey = it
+                                        settings.sarvamApiKey = it.trim()
+                                        sarvamValidateMsg = null
+                                        sarvamValidateOk = null
+                                    },
+                                    label = {
+                                        Text(
+                                            text = "Sarvam API Key (sk_...)",
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 11.sp
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(10.dp),
+                                    colors = textFieldColors,
+                                    visualTransformation = if (showSarvamKey) VisualTransformation.None else PasswordVisualTransformation(),
+                                    trailingIcon = {
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(ColorCardElevated)
+                                                .border(1.dp, ColorBorderSubtle, RoundedCornerShape(6.dp))
+                                                .clickable { showSarvamKey = !showSarvamKey }
+                                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        ) {
+                                            Text(
+                                                text = if (showSarvamKey) "HIDE" else "SHOW",
+                                                color = Color.White,
+                                                fontSize = 10.sp,
+                                                fontFamily = FontFamily.Monospace,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    },
+                                    textStyle = LocalTextStyle.current.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 12.sp
+                                    ),
+                                    singleLine = true
+                                )
+
+                                Text(
+                                    text = sarvamApiKeyStorageError
+                                        ?: "Android KeyStore AES-GCM · Sarvam key auto-saved securely",
+                                    fontSize = 10.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = if (sarvamApiKeyStorageError != null) ColorRedAccent else ColorSubtle
+                                )
+
+                                Button(
+                                    onClick = {
+                                        scope.launch {
+                                            sarvamValidating = true
+                                            sarvamValidateMsg = null
+                                            sarvamValidateOk = null
+                                            settings.sarvamApiKey = sarvamApiKey.trim()
+                                            if (settings.sarvamApiKeyStorageError != null) {
+                                                sarvamValidating = false
+                                                sarvamValidateOk = false
+                                                sarvamValidateMsg = settings.sarvamApiKeyStorageError
+                                                return@launch
+                                            }
+                                            val startMs = SystemClock.elapsedRealtime()
+                                            val result = sarvam.validateKey(sarvamApiKey.trim())
+                                            val elapsedMs = SystemClock.elapsedRealtime() - startMs
+                                            sarvamValidating = false
+                                            when (result) {
+                                                is GroqResult.Success -> {
+                                                    sarvamValidateOk = true
+                                                    sarvamValidateMsg = "✓ VERIFIED (${elapsedMs}ms)"
+                                                }
+                                                is GroqResult.Error -> {
+                                                    sarvamValidateOk = false
+                                                    sarvamValidateMsg = "✗ (${elapsedMs}ms) ${result.message.take(28)}"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    enabled = !sarvamValidating && sarvamApiKey.isNotBlank(),
+                                    shape = RoundedCornerShape(8.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = ColorCardElevated,
+                                        contentColor = Color.White,
+                                        disabledContainerColor = ColorCardElevated.copy(alpha = 0.4f),
+                                        disabledContentColor = ColorSubtle
+                                    ),
+                                    modifier = Modifier.border(1.dp, ColorBorderSubtle, RoundedCornerShape(8.dp)),
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                                ) {
+                                    if (sarvamValidating) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(12.dp),
+                                            strokeWidth = 1.8.dp,
+                                            color = ColorRedAccent
+                                        )
+                                    } else {
+                                        Text(
+                                            text = "TEST SARVAM",
+                                            fontSize = 10.5.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.5.sp
+                                        )
+                                    }
+                                }
+
+                                sarvamValidateMsg?.let { message ->
+                                    Text(
+                                        text = message,
+                                        color = if (sarvamValidateOk == true) Color.White else ColorRedAccent,
+                                        fontSize = 10.sp,
+                                        fontFamily = FontFamily.Monospace
+                                    )
+                                }
+
+                                ModelDropdown(
+                                    label = "Sarvam Refinement Model",
+                                    category = "POST-PROCESSOR",
+                                    selectedValue = sarvamLlama,
+                                    options = Constants.SARVAM_LLM_MODELS,
+                                    textFieldColors = textFieldColors
+                                ) {
+                                    sarvamLlama = it
+                                    settings.sarvamLlama = it
+                                }
+
+                                Text(
+                                    text = "Sarvam STT: saaras:v4 • REST recordings capped at 30 seconds",
+                                    fontSize = 9.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = ColorMuted
+                                )
                             }
                         }
 

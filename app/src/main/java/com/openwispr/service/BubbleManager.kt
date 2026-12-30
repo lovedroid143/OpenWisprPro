@@ -18,10 +18,13 @@ import android.widget.TextView
 import android.widget.Toast
 import com.openwispr.R
 import com.openwispr.audio.AudioRecorder
+import com.openwispr.data.AiProvider
+import com.openwispr.data.DictationRepository
 import com.openwispr.data.FormalityMode
 import com.openwispr.data.GroqRepository
 import com.openwispr.data.GroqResult
 import com.openwispr.data.HistoryRepository
+import com.openwispr.data.SarvamRepository
 import com.openwispr.data.SettingsRepository
 import com.openwispr.ui.WaveformView
 import com.openwispr.util.Constants
@@ -33,7 +36,8 @@ class BubbleManager(
     private val service: WisprAccessibilityService,
     private val settings: SettingsRepository,
     private val groq: GroqRepository,
-    private val recorder: AudioRecorder
+    private val recorder: AudioRecorder,
+    private val sarvam: SarvamRepository
 ) {
     private val wm = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val handler = Handler(Looper.getMainLooper())
@@ -51,6 +55,7 @@ class BubbleManager(
     private var tickWrap: FrameLayout? = null
     private var closeIcon: ImageView? = null
     private var actionGroup: View? = null
+    private var actionTextView: TextView? = null
     private var actionDismissRunnable: Runnable? = null
     private var snapAnimator: ValueAnimator? = null
     private var state: State = State.Idle
@@ -60,6 +65,7 @@ class BubbleManager(
     private var isKeyboardOpen = false
     private var isLayoutUpdatePending = false
     private var initialAppPackage: String = "unknown"
+    private var sessionProvider: AiProvider = AiProvider.GROQ
     private var snoozeTargetView: View? = null
     private var snoozeInnerPuck: View? = null
     private var snoozeOuterRing: View? = null
@@ -289,12 +295,7 @@ class BubbleManager(
         action.addView(actionDot)
         action.addView(actionText)
         action.setOnClickListener {
-            try {
-                val intent = android.content.Intent(service, com.openwispr.MainActivity::class.java).apply {
-                    addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                }
-                service.startActivity(intent)
-            } catch (_: Exception) {}
+            openSettings()
             showCollapsedInternal()
         }
 
@@ -310,6 +311,7 @@ class BubbleManager(
         collapsedGroup = mic
         expandedGroup = expanded
         actionGroup = action
+        actionTextView = actionText
         waveform = wave
         tickIcon = tick
         tickLoader = tickSpin
@@ -322,12 +324,11 @@ class BubbleManager(
         var initialTouchX = 0f
         var initialTouchY = 0f
         var moved = false
-        var downTime = 0L
         val touchSlop = ViewConfiguration.get(ctx).scaledTouchSlop
         var initialBubbleCenterX = 0f
         var initialBubbleCenterY = 0f
 
-        val touchListener = View.OnTouchListener { _, ev ->
+        val touchListener = View.OnTouchListener { view, ev ->
             if (state != State.Idle) return@OnTouchListener false
             val p = params ?: return@OnTouchListener false
             when (ev.actionMasked) {
@@ -346,7 +347,6 @@ class BubbleManager(
 
                     moved = false
                     isOverSnoozeTarget = false
-                    downTime = System.currentTimeMillis()
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -415,9 +415,9 @@ class BubbleManager(
                             snapAnimator?.start()
                         }
                     } else {
-                        if (System.currentTimeMillis() - downTime < 600) {
-                            startRecording()
-                        }
+                        // Let the clicked view own the action. This also supports
+                        // accessibility clicks and avoids a parent/child double tap.
+                        view.performClick()
                     }
                     true
                 }
@@ -432,6 +432,16 @@ class BubbleManager(
         }
 
         outer.setOnTouchListener(touchListener)
+        outer.isClickable = true
+        outer.isFocusable = true
+        outer.setOnClickListener { startRecording() }
+        mic.isClickable = true
+        mic.isFocusable = true
+        mic.contentDescription = "Start dictation"
+        mic.setOnClickListener { startRecording() }
+        // The microphone is a child of the overlay. Giving it the same handler
+        // prevents child touch dispatch from swallowing the collapsed bubble tap.
+        mic.setOnTouchListener(touchListener)
         bubbleView = outer
 
         val dm = service.resources.displayMetrics
@@ -557,7 +567,9 @@ class BubbleManager(
         try {
             bubbleView?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
         } catch (_: Exception) {}
-        Toast.makeText(service, "OpenWispr: Groq API key required. Tap bubble to set.", Toast.LENGTH_SHORT).show()
+        val providerName = sessionProvider.displayName
+        actionTextView?.text = "${providerName.uppercase()} KEY REQUIRED • TAP TO FIX"
+        Toast.makeText(service, "OpenWispr: $providerName API key required. Tap bubble to set.", Toast.LENGTH_SHORT).show()
 
         val bubbleDp = settings.bubbleDp.coerceIn(Constants.MIN_BUBBLE_DP, Constants.MAX_BUBBLE_DP)
         val targetH = dp(bubbleDp)
@@ -602,21 +614,64 @@ class BubbleManager(
 
     private fun startRecording() {
         if (state != State.Idle) return
-        if (settings.apiKey.isBlank()) {
+        sessionProvider = settings.aiProvider
+        val providerKey = if (sessionProvider == AiProvider.SARVAM) {
+            settings.sarvamApiKey
+        } else {
+            settings.apiKey
+        }
+        if (providerKey.isBlank()) {
             showKeyMissingActionBubble()
             return
         }
+        val hasMicPermission = androidx.core.content.ContextCompat.checkSelfPermission(
+            service,
+            android.Manifest.permission.RECORD_AUDIO
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!hasMicPermission) {
+            Toast.makeText(service, "Microphone permission required", Toast.LENGTH_SHORT).show()
+            openSettings()
+            return
+        }
         val file = recorder.start()
-        if (file == null) { Toast.makeText(service, "Mic permission needed / failed to start", Toast.LENGTH_SHORT).show(); return }
+        if (file == null) {
+            Toast.makeText(service, "Mic permission needed / failed to start", Toast.LENGTH_SHORT).show()
+            return
+        }
         recordingStartTimeMs = System.currentTimeMillis()
         initialAppPackage = service.getForegroundAppPackage() ?: "unknown"
         state = State.Recording
         expand()
-        if (!isAttached) { try { wm.addView(bubbleView, params); isAttached = true } catch (_: Exception) {} }
+        if (!isAttached) {
+            try {
+                wm.addView(bubbleView, params)
+                isAttached = true
+            } catch (_: Exception) {}
+        }
         startAmplitudeLoop()
+        val maxDurationSec = if (sessionProvider == AiProvider.SARVAM) {
+            minOf(settings.maxSec, Constants.SARVAM_MAX_REST_SEC)
+        } else {
+            settings.maxSec
+        }
+        if (sessionProvider == AiProvider.SARVAM && settings.maxSec > Constants.SARVAM_MAX_REST_SEC) {
+            Toast.makeText(service, "Sarvam REST recordings are capped at 30 seconds", Toast.LENGTH_SHORT).show()
+        }
         timeoutRunnable = Runnable { if (state == State.Recording) finishRecording() }
-        handler.postDelayed(timeoutRunnable!!, settings.maxSec * 1000L)
+        handler.postDelayed(timeoutRunnable!!, maxDurationSec * 1000L)
         service.startListeningNotification()
+    }
+
+    private fun openSettings() {
+        try {
+            val intent = android.content.Intent(service, com.openwispr.MainActivity::class.java).apply {
+                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                putExtra(com.openwispr.MainActivity.EXTRA_OPEN_SETTINGS, true)
+            }
+            service.startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(service, "Open Settings from the app launcher", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun startAmplitudeLoop() {
@@ -704,18 +759,24 @@ class BubbleManager(
         val effectiveMode = settings.getEffectiveFormalityMode(targetPkg)
 
         scope.launch {
-            val apiKey = settings.apiKey
-            val baseUrl = settings.baseUrl
-            val whisper = settings.whisper
-            val llama = settings.llama
+            val provider = sessionProvider
+            val repository: DictationRepository = if (provider == AiProvider.SARVAM) sarvam else groq
+            val apiKey = if (provider == AiProvider.SARVAM) settings.sarvamApiKey else settings.apiKey
+            val baseUrl = if (provider == AiProvider.SARVAM) {
+                SarvamRepository.DEFAULT_BASE_URL
+            } else {
+                settings.baseUrl
+            }
+            val whisper = if (provider == AiProvider.SARVAM) settings.sarvamStt else settings.whisper
+            val llama = if (provider == AiProvider.SARVAM) settings.sarvamLlama else settings.llama
             val spokenLang = settings.translationSpokenLanguage
             val targetLang = settings.translationTargetLanguage
             val isTranslating = settings.isTranslationEnabled
             if (apiKey.isBlank()) {
                 withContext(Dispatchers.Main) {
-                    android.util.Log.w("OpenWispr:Bubble", "Groq API key missing in Settings")
-                    Toast.makeText(service, "OpenWispr: API key required in Settings", Toast.LENGTH_SHORT).show()
-                    statusText?.text = "Set API key in Settings"
+                    android.util.Log.w("OpenWispr:Bubble", "${provider.displayName} API key missing in Settings")
+                    Toast.makeText(service, "OpenWispr: ${provider.displayName} API key required in Settings", Toast.LENGTH_SHORT).show()
+                    statusText?.text = "Set ${provider.displayName} key in Settings"
                     tickIcon?.apply { visibility = View.VISIBLE; alpha = 1f }
                     tickLoader?.visibility = View.GONE
                     closeIcon?.apply { isEnabled = true; alpha = 1f; isClickable = true }
@@ -728,7 +789,7 @@ class BubbleManager(
                 file.delete()
                 return@launch
             }
-            when (val tr = groq.transcribe(baseUrl, apiKey, whisper, file, spokenLang)) {
+            when (val tr = repository.transcribeAudio(baseUrl, apiKey, whisper, file, spokenLang)) {
                 is GroqResult.Error -> withContext(Dispatchers.Main) {
                     android.util.Log.e("OpenWispr:Bubble", "Transcription failed: ${tr.message}")
                     Toast.makeText(service, "Transcription failed: ${tr.message.take(35)}", Toast.LENGTH_SHORT).show()
@@ -745,7 +806,7 @@ class BubbleManager(
                 is GroqResult.Success -> {
                     val raw = tr.data
                     val temperature = if (effectiveMode == FormalityMode.CUSTOM) 0.7 else 0.2
-                    when (val rf = groq.refine(baseUrl, apiKey, llama, raw, effectivePrompt, temperature, if (isTranslating) targetLang else null)) {
+                    when (val rf = repository.refineText(baseUrl, apiKey, llama, raw, effectivePrompt, temperature, if (isTranslating) targetLang else null)) {
                         is GroqResult.Error -> {
                             val safeRaw = settings.applyFormalityStyling(Constants.sanitizeOutput(raw), effectiveMode)
                             handleResultInjection(

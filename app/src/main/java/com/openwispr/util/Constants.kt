@@ -4,7 +4,13 @@ object Constants {
     const val DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
     const val DEFAULT_WHISPER = "whisper-large-v3-turbo"
     const val DEFAULT_LLAMA = "openai/gpt-oss-20b"
+    const val DEFAULT_SARVAM_BASE_URL = "https://api.sarvam.ai"
+    const val DEFAULT_SARVAM_STT_MODEL = "saaras:v4"
+    const val DEFAULT_SARVAM_LLM_MODEL = "sarvam-105b-conversations"
+    const val SARVAM_MAX_REST_SEC = 30
     val WHISPER_MODELS = listOf("whisper-large-v3-turbo", "whisper-large-v3")
+    val SARVAM_STT_MODELS = listOf("saaras:v4")
+    val SARVAM_LLM_MODELS = listOf("sarvam-105b-conversations", "sarvam-105b")
     val LLAMA_MODELS = listOf("openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "allam-2-7b")
     const val DEFAULT_BUBBLE_DP = 56
     const val DEFAULT_MAX_SEC = 60

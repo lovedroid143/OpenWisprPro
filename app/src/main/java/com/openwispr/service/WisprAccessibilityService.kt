@@ -13,6 +13,7 @@ import com.openwispr.R
 import com.openwispr.audio.AudioRecorder
 import com.openwispr.data.GroqRepository
 import com.openwispr.data.HistoryRepository
+import com.openwispr.data.SarvamRepository
 import com.openwispr.data.SettingsRepository
 import com.openwispr.util.TextInjector
 
@@ -32,7 +33,7 @@ class WisprAccessibilityService : AccessibilityService() {
         val recorder = AudioRecorder(applicationContext)
         recorder.cleanOrphanRecordings()
         settings = SettingsRepository(applicationContext)
-        bubble = BubbleManager(this, settings, GroqRepository(), recorder)
+        bubble = BubbleManager(this, settings, GroqRepository(), recorder, SarvamRepository())
         createNotifChannel()
     }
 
